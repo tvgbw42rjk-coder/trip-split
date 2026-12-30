@@ -82,7 +82,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.11 · 2026-12-30</span>
+  <span class="badge">v1.12 · 2026-12-30</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -740,7 +740,6 @@ function collectForm() {
   f.title = v('fTitle'); f.total = v('fTotal');
   f.time = v('fHour') + ':' + v('fMinute'); f.stopName = f.title;
   f.payerId = v('fPayer'); f.shared = v('fShared');
-  f.remainderId = v('fRemainder') || null;
   f.myAmount = v('fMyAmount'); f.myExtra = v('fMyExtra'); f.note = v('fNote');
   const nr = document.getElementById('fNoReceipt');
   if (nr) f.noReceipt = nr.checked;
@@ -801,12 +800,6 @@ function renderForm() {
     '<label class="check"><input type="checkbox" data-participant="' + m.id + '"' +
     (f.participantIds.includes(m.id) ? ' checked' : '') + '>' + esc(m.name) +
     (m.active ? '' : '（已停用）') + '</label>').join('');
-  if (f.mode !== 'individual') {
-    h += '<label>平分餘數（除不盡的幾元）由誰吸收？</label><select id="fRemainder">' +
-      '<option value="">預設：墊付者（有參與時）</option>' +
-      partMembers.map(m => '<option value="' + m.id + '"' +
-        (m.id === f.remainderId ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('') + '</select>';
-  }
   if (f.mode === 'individual') {
     h += '<label>我這一筆要付多少？（可晚點再填）</label>' +
       '<input id="fMyAmount" type="number" inputmode="numeric" min="0" value="' + esc(f.myAmount) + '">';
