@@ -164,6 +164,10 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
   // unassigned v_old record; old values go through scalar vars initialized null
   assert.doesNotMatch(sql, /else v_old\.(total|mode) end/);
   assert.match(sql, /v_old_total int := null; v_old_mode text := null;/);
+  // regression (live 2026-12-30): delete-trip must remove receipts before members
+  assert.ok(sql.indexOf('delete from public.trip_receipts') <
+            sql.indexOf('delete from public.trip_members where trip_id'),
+            'delete trip FK-safe order');
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
