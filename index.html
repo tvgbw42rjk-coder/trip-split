@@ -82,7 +82,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.10 · 2026-12-30</span>
+  <span class="badge">v1.11 · 2026-12-30</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -91,7 +91,6 @@ th:first-child,td:first-child{text-align:left}
 'use strict';
 const SUPABASE_URL = 'https://djzubrofvczmzixsyuig.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_6b4JkWDuRLaPiQDy5DvIeg_bC4Ps30h';
-const CATEGORIES = ['餐飲','交通','住宿','門票','購物','其他'];
 const MODE_LABEL = {equal:'平分', individual:'各自負擔', mixed:'混合'};
 
 /* ===== pure logic (unit-tested) ===== */
@@ -516,7 +515,7 @@ function renderExpenseCard(e) {
   let h = '<div class="expense"><div class="top" data-act="toggle-expense" data-id="' + e.id + '">' +
     '<div><span class="title">' + esc((e.time || '').slice(0,5)) + ' ' + esc(e.title) + '</span>' +
     '<span class="pill grey">' + MODE_LABEL[e.mode] + '</span>' + statusPill(e, st) +
-    '<div class="muted small">' + esc(e.category) + ' · ' + esc(memberName(e.payer_id)) + ' 墊付' +
+    '<div class="muted small">' + esc(memberName(e.payer_id)) + ' 墊付' +
     (e.creator_id && e.creator_id !== e.payer_id ? ' · ' + esc(memberName(e.creator_id)) + ' 建立' : '') +
     (st.state === 'pending' ? ' · 已填 ' + money(st.filledSum) + '，還差 ' + money(Math.max(st.diff,0)) + '，' + st.unfilled + ' 人未填' : '') +
     (st.state === 'mismatch' ? ' · ' + (st.diff > 0 ? '還差 ' + money(st.diff) + ' 未分配' : '超出 ' + money(-st.diff)) : '') +
@@ -711,7 +710,7 @@ function openForm(expense, presetDate, presetStop) {
   S.form = {
     expenseId: expense ? expense.id : null,
     title: expense ? expense.title : '',
-    category: expense ? expense.category : '餐飲',
+    category: '其他',
     total: expense ? expense.total : '',
     date: expense ? expense.date : (presetDate || tripDateDefault()),
     time: expense ? (expense.time || '').slice(0,5) : nowTime10(),
@@ -738,7 +737,7 @@ function openForm(expense, presetDate, presetStop) {
 function collectForm() {
   const f = S.form; if (!f) return;
   const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
-  f.title = v('fTitle'); f.category = v('fCategory'); f.total = v('fTotal');
+  f.title = v('fTitle'); f.total = v('fTotal');
   f.time = v('fHour') + ':' + v('fMinute'); f.stopName = f.title;
   f.payerId = v('fPayer'); f.shared = v('fShared');
   f.remainderId = v('fRemainder') || null;
@@ -786,10 +785,7 @@ function renderForm() {
       .map(([k,label,sub]) => '<button data-act="form-mode" data-id="' + k + '" class="' +
         (f.mode === k ? 'on' : '') + '">' + label + '<small>' + sub + '</small></button>').join('') + '</div>' +
     '<p class="muted small">門票、住宿、交通這種大家一樣多的，選平分就好，成員不用進來填；餐飲各自點的再選各自負擔。</p>' +
-    '<div class="row"><div><label>總金額（元）</label><input id="fTotal" type="number" inputmode="numeric" min="0" value="' + esc(f.total) + '"></div>' +
-    '<div><label>類別</label><select id="fCategory">' +
-    CATEGORIES.map(c => '<option' + (c === f.category ? ' selected' : '') + '>' + c + '</option>').join('') +
-    '</select></div></div>' +
+    '<label>總金額（元）</label><input id="fTotal" type="number" inputmode="numeric" min="0" value="' + esc(f.total) + '">' +
     '<label>時間（24 小時制，分鐘以 10 分鐘為單位）</label><div class="row">' +
     '<div><select id="fHour">' +
     Array.from({length:24},(_,i)=>String(i).padStart(2,'0')).map(x =>
