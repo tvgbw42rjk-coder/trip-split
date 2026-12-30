@@ -82,7 +82,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.9 · 2026-12-30</span>
+  <span class="badge">v1.10 · 2026-12-30</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -385,22 +385,8 @@ function renderTrip() {
   const settle = computeSettlement(members(), d.expenses, d.participants);
   let h = '';
   if (isAdmin()) h += '<p><button data-act="back-trips">‹ 回旅程列表</button></p>';
-  h += '<div class="card"><h2>' + esc(t.name) +
-    (t.locked ? '<span class="pill warn">已鎖定結算</span>' : '') +
-    (t.archived ? '<span class="pill grey">已封存</span>' : '') + '</h2>' +
-     '<div class="muted">' + (isAdmin() ? '你是管理者' + (myId() ? ' · ' + esc(memberName(myId())) : '') : '你是 ' + esc(memberName(myId()))) +
-    (t.start_date ? ' · ' + esc(t.start_date) + (t.end_date ? ' ～ ' + esc(t.end_date) : '') : '') + '</div>' +
-    '<div class="grid3" style="margin-top:10px">' +
-    '<div class="stat"><span>已完成支出</span><b>' + money(settle.total) + '</b></div>' +
-    '<div class="stat"><span>已完成</span><b>' + settle.completed + ' 筆</b></div>' +
-    '<div class="stat"><span>未完成</span><b>' + settle.incompleteCount + ' 筆</b></div></div>';
-  if (settle.incompleteCount) {
-    h += '<div class="banner warn" style="margin-top:10px">有 ' + settle.incompleteCount +
-      ' 筆還沒完成（待填寫或金額未對上），暫不列入結算。</div>';
-  }
   if (locked()) h += '<div class="banner warn">結算已鎖定，不能再新增或修改。' +
     (isAdmin() ? '管理者可在「管理」頁解除鎖定。' : '') + '</div>';
-  h += '</div>';
   h += '<div class="tabs' + (isAdmin() ? ' cols4' : '') + '">' +
     (isAdmin() ? ['overview:總覽','settlement:結算','members:成員','manage:管理']
                : ['overview:總覽','settlement:結算','members:成員']).map(x => {
@@ -710,6 +696,15 @@ function renderManage() {
 }
 
 /* ===== expense form ===== */
+function tripDateDefault() {
+  const t = S.data.trip, today = todayStr();
+  if (t.start_date && t.end_date && today >= t.start_date && today <= t.end_date) return today;
+  return t.start_date || today;
+}
+function nowTime10() {
+  const n = new Date();
+  return String(n.getHours()).padStart(2,'0') + ':' + String(Math.floor(n.getMinutes()/10)*10).padStart(2,'0');
+}
 function openForm(expense, presetDate, presetStop) {
   const me = myId();
   const parts = expense ? partsOf(expense.id) : [];
@@ -718,8 +713,8 @@ function openForm(expense, presetDate, presetStop) {
     title: expense ? expense.title : '',
     category: expense ? expense.category : '餐飲',
     total: expense ? expense.total : '',
-    date: expense ? expense.date : (presetDate || todayStr()),
-    time: expense ? (expense.time || '').slice(0,5) : nowTime(),
+    date: expense ? expense.date : (presetDate || tripDateDefault()),
+    time: expense ? (expense.time || '').slice(0,5) : nowTime10(),
     stopName: expense ? (((S.data.stops || []).find(s => s.id === expense.stop_id) || {}).name || '')
       : (presetStop || ''),
     payerId: expense ? expense.payer_id : (me || (members()[0] || {}).id),
@@ -744,7 +739,7 @@ function collectForm() {
   const f = S.form; if (!f) return;
   const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
   f.title = v('fTitle'); f.category = v('fCategory'); f.total = v('fTotal');
-  f.date = v('fDate'); f.time = v('fTime'); f.stopName = v('fStop');
+  f.time = v('fHour') + ':' + v('fMinute'); f.stopName = f.title;
   f.payerId = v('fPayer'); f.shared = v('fShared');
   f.remainderId = v('fRemainder') || null;
   f.myAmount = v('fMyAmount'); f.myExtra = v('fMyExtra'); f.note = v('fNote');
@@ -762,13 +757,13 @@ function renderForm() {
   if (!f.expenseId) {
     h += '<label class="check" style="justify-content:center">拍收據自動辨識，或從相簿選' +
       '<input type="file" accept="image/*" class="hidden" id="fReceiptInput"></label>' +
-      '<p class="muted small">辨識只帶出店名、日期、總金額草稿，請確認後再儲存。沒有收據也可以手動建立。</p>';
+      '<p class="muted small">辨識只帶出地點、總金額草稿，請確認後再儲存。沒有收據也可以手動建立。</p>';
   }
   if (f.ocrBusy) h += '<div class="banner warn">收據辨識中…也可以先手動填，不用等。</div>';
   if (f.ocrDraft) {
     const d = f.ocrDraft;
     h += '<div class="banner ok">辨識結果請確認：' +
-      esc(d.shop || '（店名看不出來）') + ' · ' + esc(d.date || '日期看不出來') + ' · ' +
+      esc(d.shop || '（地點看不出來）') + ' · ' +
       (d.total != null ? money(d.total) : '總金額看不出來') +
       '<p><button class="primary" data-act="apply-ocr">套用辨識結果</button> ' +
       '<button data-act="dismiss-ocr">不用，我自己填</button></p></div>';
@@ -778,14 +773,9 @@ function renderForm() {
       '<figure><img src="' + q.dataUrl + '" alt="待上傳收據"><figcaption>收據 ' + (i+1) +
       ' · <a href="#" data-act="remove-queued" data-id="' + i + '">移除</a></figcaption></figure>').join('') + '</div>';
   }
-  h += '<label>項目</label><input id="fTitle" value="' + esc(f.title) + '" placeholder="例如：晚餐海鮮餐廳">' +
-    '<div class="row"><div><label>總金額（元）</label><input id="fTotal" type="number" inputmode="numeric" min="0" value="' + esc(f.total) + '"></div>' +
-    '<div><label>類別</label><select id="fCategory">' +
-    CATEGORIES.map(c => '<option' + (c === f.category ? ' selected' : '') + '>' + c + '</option>').join('') +
-    '</select></div></div>' +
-    '<div class="row"><div><label>日期</label><input id="fDate" type="date" value="' + esc(f.date) + '"></div>' +
-    '<div><label>時間</label><input id="fTime" type="time" value="' + esc(f.time) + '"></div></div>' +
-    '<label>行程地點（同一天好幾個點分開算）</label><input id="fStop" value="' + esc(f.stopName) +
+  const [hh, mm] = (f.time || '12:00').split(':');
+  const minuteOpts = [...new Set(['00','10','20','30','40','50', mm])].sort();
+  h += '<label>地點</label><input id="fTitle" value="' + esc(f.title) +
     '" placeholder="例如：午餐火鍋店、景點門口" list="stopList"><datalist id="stopList">' +
     (S.data.stops || []).map(s => '<option value="' + esc(s.name) + '">').join('') + '</datalist>' +
     '<label>誰先墊付</label><select id="fPayer">' +
@@ -795,7 +785,18 @@ function renderForm() {
     [['individual','各自負擔','每人填自己的'],['equal','平分','自動分'],['mixed','混合','公共平分＋加購']]
       .map(([k,label,sub]) => '<button data-act="form-mode" data-id="' + k + '" class="' +
         (f.mode === k ? 'on' : '') + '">' + label + '<small>' + sub + '</small></button>').join('') + '</div>' +
-    '<p class="muted small">門票、住宿、交通這種大家一樣多的，選平分就好，成員不用進來填；餐飲各自點的再選各自負擔。</p>';
+    '<p class="muted small">門票、住宿、交通這種大家一樣多的，選平分就好，成員不用進來填；餐飲各自點的再選各自負擔。</p>' +
+    '<div class="row"><div><label>總金額（元）</label><input id="fTotal" type="number" inputmode="numeric" min="0" value="' + esc(f.total) + '"></div>' +
+    '<div><label>類別</label><select id="fCategory">' +
+    CATEGORIES.map(c => '<option' + (c === f.category ? ' selected' : '') + '>' + c + '</option>').join('') +
+    '</select></div></div>' +
+    '<label>時間（24 小時制，分鐘以 10 分鐘為單位）</label><div class="row">' +
+    '<div><select id="fHour">' +
+    Array.from({length:24},(_,i)=>String(i).padStart(2,'0')).map(x =>
+      '<option' + (x === hh ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>' +
+    '<div><select id="fMinute">' +
+    minuteOpts.map(x => '<option' + (x === mm ? ' selected' : '') + '>' + x + '</option>').join('') +
+    '</select></div></div>';
   if (f.mode === 'mixed') {
     h += '<label>公共金額（平分的部分）</label><input id="fShared" type="number" inputmode="numeric" min="0" value="' +
       esc(f.shared) + '" placeholder="例如：火鍋 2000，飲料各自加購">';
@@ -830,7 +831,7 @@ async function submitExpense() {
   collectForm();
   const f = S.form;
   const total = parseInt(f.total, 10);
-  if (!f.title.trim()) return alert('請填項目');
+  if (!f.title.trim()) return alert('請填地點');
   if (isNaN(total) || total < 0) return alert('請填正確的總金額');
   if (!f.participantIds.length) return alert('至少選一位參與者');
   if (f.noReceipt && !f.note.trim()) return alert('沒有收據時，備註必填（例如：夜市現金）');
@@ -841,7 +842,7 @@ async function submitExpense() {
   }
   const payload = {
     title: f.title.trim(), category: f.category, total, date: f.date, time: f.time || null,
-    stop_name: f.stopName.trim() || null, payer_id: f.payerId, mode: f.mode,
+    stop_name: f.title.trim() || null, payer_id: f.payerId, mode: f.mode,
     shared_amount: f.mode === 'mixed' ? parseInt(f.shared, 10) : null,
     remainder_member_id: f.remainderId || null,
     participant_ids: f.participantIds, no_receipt: f.noReceipt, note: f.note.trim(),
@@ -986,7 +987,6 @@ document.addEventListener('click', async ev => {
       collectForm();
       const d = S.form.ocrDraft;
       if (d.shop && !S.form.title) S.form.title = d.shop;
-      if (d.date) S.form.date = d.date;
       if (d.total != null) S.form.total = d.total;
       S.form.ocrDraft = null; renderForm();
     }
