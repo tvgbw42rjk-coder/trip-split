@@ -82,7 +82,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.8 · 2026-12-30</span>
+  <span class="badge">v1.9 · 2026-12-30</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -491,11 +491,6 @@ function renderHomeBanner() {
 }
 function renderOverview(settle) {
   let h = renderHomeBanner() + renderMyPending();
-  if (settle.incompleteCount) h += '<p><button class="big" data-act="copy-reminder">複製提醒文字，貼到 LINE 催填</button></p>';
-  h += '<div class="chips">' +
-    [['all','全部'],['incomplete','未完成'],['noreceipt','未附收據']].map(([k,label]) =>
-      '<button class="chip' + (S.filter === k ? ' on' : '') + '" data-act="filter" data-id="' + k + '">' + label + '</button>').join('') +
-    '</div>';
   const exps = filteredExpenses();
   if (!exps.length) {
     return h + '<div class="card"><p class="muted">這裡還沒有支出。付錢當下按下面「新增支出」，拍收據或手動建立都可以。</p></div>';

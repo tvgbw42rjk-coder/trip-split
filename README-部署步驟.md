@@ -5,7 +5,7 @@
 
 ## 架構
 
-- 前端：`index.html` 單檔（手機優先、大字大按鈕、左上角版本徽章 `v1.8 · 2026-12-30`），放 GitHub Pages。
+- 前端：`index.html` 單檔（手機優先、大字大按鈕、左上角版本徽章 `v1.9 · 2026-12-30`），放 GitHub Pages。
 - 後端：既有 Supabase 專案新增 `trip_*` 資料表 + RPC（`setup.sql`），不動任何既有資料表。
   - 資料表 RLS 開啟、無 anon policy、無 table grant；只能透過 SECURITY DEFINER RPC 存取。
   - 身分：每人一條專屬連結，資料庫只存 token 的 SHA-256 雜湊，明碼不入庫。
@@ -30,7 +30,7 @@
 3. 上傳前 `git status` 確認清單裡沒有 `ADMIN_LINK.txt`。
 4. repo Settings → Pages → Source 選 `main` 分支根目錄，儲存。
 5. 等 Pages 建置完成，開 `https://tvgbw42rjk-coder.github.io/trip-split/`，
-   應看到「需要專屬連結」畫面與版本徽章 `v1.8 · 2026-12-30`。
+   應看到「需要專屬連結」畫面與版本徽章 `v1.9 · 2026-12-30`。
 
 ### 3. 管理者第一次使用
 
