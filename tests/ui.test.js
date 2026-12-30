@@ -116,7 +116,7 @@ test('overview renders mock day, token cleaned from URL, badge visible', async (
   const app = makeApp(fixture());
   await sleep(80);
   const text = app.doc.body.textContent;
-  assert.match(text, /v1\.7 · 2026-12-30/);
+  assert.match(text, /v1\.8 · 2026-12-30/);
   assert.match(text, /宜蘭出遊/);
   assert.match(text, /\$8,440/);
   assert.match(text, /午餐火鍋/);
@@ -134,6 +134,7 @@ test('create expense in each mode via form, own amount only', async () => {
 
   // individual
   click(app, '[data-act="new-expense"]'); await sleep(20);
+  click(app, '[data-act="form-mode"][data-id="individual"]'); await sleep(20);
   app.doc.querySelector('#fTitle').value = '夜市小吃';
   app.doc.querySelector('#fTotal').value = '900';
   app.doc.querySelector('#fMyAmount').value = '300';

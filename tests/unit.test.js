@@ -115,6 +115,11 @@ test('copy text has totals/transfers/incomplete and no token', () => {
   assert.match(text, /尚未完成/);
   assert.match(text, /夜市/);
   assert.doesNotMatch(text, /[?&]t=|token/i);
+  const withPay = T.buildCopyText('宜蘭出遊', s, {m2:'玉山 808 1234567890'});
+  assert.match(withPay, /Max → 小明 \$1,850（收款：玉山 808 1234567890）/);
+  const remind = T.buildReminderText('宜蘭出遊', expenses, participants, M);
+  assert.match(remind, /夜市.*小明 還沒填/);
+  assert.doesNotMatch(remind, /[?&]t=|token/i);
 });
 
 test('OCR parser: 合計 line, commas, shop, Gregorian date', () => {
@@ -171,7 +176,7 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.7 · 2026-12-30/);
+  assert.match(html, /v1\.8 · 2026-12-30/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
@@ -183,7 +188,10 @@ test('index.html: version badge, no service key, token cleaned from URL', () => 
   assert.match(html, /renderManage/); // 旅程管理獨立管理頁，不跟成員混
   assert.match(html, /S\.tab === 'overview'\) h \+= '<div class="bottombar/); // 新增支出只在總覽頁
   assert.doesNotMatch(html, /在這天新增支出/); // 不跟下欄新增重複
-  assert.match(html, /給他專屬連結/); assert.match(html, /停用此成員/); assert.doesNotMatch(html, />產生新連結</);
+  assert.match(html, /給他專屬連結/);
+  assert.match(html, /待我填寫/); assert.match(html, /平分我那份/);
+  assert.match(html, /複製提醒文字/); assert.match(html, /我的收款資訊/);
+  assert.match(html, /mode: expense \? expense\.mode : 'equal'/); assert.match(html, /停用此成員/); assert.doesNotMatch(html, />產生新連結</);
   assert.ok(fs.existsSync(path.join(root, '.gitignore')));
   assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /ADMIN_LINK\.txt/);
 });
