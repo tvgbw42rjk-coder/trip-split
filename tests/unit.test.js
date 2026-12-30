@@ -176,7 +176,7 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.10 · 2026-12-30/);
+  assert.match(html, /v1\.11 · 2026-12-30/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
@@ -190,7 +190,7 @@ test('index.html: version badge, no service key, token cleaned from URL', () => 
   assert.doesNotMatch(html, /在這天新增支出/); // 不跟下欄新增重複
   assert.match(html, /給他專屬連結/);
   assert.match(html, /待我填寫/); assert.match(html, /平分我那份/);
-  assert.doesNotMatch(html, /複製提醒文字/); assert.doesNotMatch(html, /<label>項目<\/label>/); assert.doesNotMatch(html, /fDate/); assert.doesNotMatch(html, /筆還沒完成/); assert.match(html, /<label>地點<\/label>/); assert.match(html, /tripDateDefault/); assert.doesNotMatch(html, /data-act="filter"/); assert.match(html, /我的收款資訊/);
+  assert.doesNotMatch(html, /複製提醒文字/); assert.doesNotMatch(html, /<label>項目<\/label>/); assert.doesNotMatch(html, /fDate/); assert.doesNotMatch(html, /筆還沒完成/); assert.match(html, /<label>地點<\/label>/); assert.match(html, /tripDateDefault/); assert.doesNotMatch(html, /fCategory/); assert.doesNotMatch(html, /<label>類別<\/label>/); assert.doesNotMatch(html, /data-act="filter"/); assert.match(html, /我的收款資訊/);
   assert.match(html, /mode: expense \? expense\.mode : 'equal'/); assert.match(html, /停用此成員/); assert.doesNotMatch(html, />產生新連結</);
   assert.ok(fs.existsSync(path.join(root, '.gitignore')));
   assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /ADMIN_LINK\.txt/);
