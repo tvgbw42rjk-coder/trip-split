@@ -281,8 +281,20 @@ create or replace function public.trip_admin_delete_trip(p_token text, p_trip_id
 language plpgsql security definer set search_path = public as $$
 begin
   perform public.trip__require_admin(p_token);
+  if not exists (select 1 from public.trips where id = p_trip_id) then
+    raise exception 'trip not found';
+  end if;
+  -- delete children explicitly in FK-safe order (receipts/participants/history
+  -- reference members without cascade, so a bare trips delete can fail)
+  delete from public.trip_receipts where expense_id in
+    (select id from public.trip_expenses where trip_id = p_trip_id);
+  delete from public.trip_participants where expense_id in
+    (select id from public.trip_expenses where trip_id = p_trip_id);
+  delete from public.trip_history where trip_id = p_trip_id;
+  delete from public.trip_expenses where trip_id = p_trip_id;
+  delete from public.trip_stops where trip_id = p_trip_id;
+  delete from public.trip_members where trip_id = p_trip_id;
   delete from public.trips where id = p_trip_id;
-  if not found then raise exception 'trip not found'; end if;
   return jsonb_build_object('ok', true);
 end $$;
 
