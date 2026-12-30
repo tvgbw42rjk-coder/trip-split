@@ -171,15 +171,18 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.3 · 2026-12-30/);
+  assert.match(html, /v1\.6 · 2026-12-30/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
   assert.match(html, /tesseract\.js@5\.1\.0/);
   assert.match(html, /class="bottombar/); // 下欄只留綠色新增按鈕
-  assert.match(html, /class="tabs"/); // 總覽/結算/成員在上方切換
+  assert.match(html, /class="tabs/); // 總覽/結算/成員在上方切換
   assert.match(html, /toggle-new-trip/); // 建立新旅程收進綠色按鈕
   assert.match(html, /add-self/); // 管理者自動是成員，不用另外填自己
+  assert.match(html, /renderManage/); // 旅程管理獨立管理頁，不跟成員混
+  assert.match(html, /S\.tab === 'overview'\) h \+= '<div class="bottombar/); // 新增支出只在總覽頁
+  assert.doesNotMatch(html, /在這天新增支出/); // 不跟下欄新增重複
   assert.ok(fs.existsSync(path.join(root, '.gitignore')));
   assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /ADMIN_LINK\.txt/);
 });
