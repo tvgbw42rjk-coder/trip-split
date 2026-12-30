@@ -75,7 +75,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.6 · 2026-12-30</span>
+  <span class="badge">v1.7 · 2026-12-30</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -583,14 +583,14 @@ function renderMembers() {
       (m.active ? '' : '<span class="pill grey">已停用</span>') + '</div>' +
       (isAdmin() && !m.is_admin ? '<div class="row shrink" style="gap:6px">' +
         (!hasAdminMember ? '<button data-act="claim-self" data-id="' + m.id + '">這是我</button>' : '') +
-        '<button data-act="regen-member" data-id="' + m.id + '">產生新連結</button>' +
-        (m.active ? '<button class="danger" data-act="deactivate-member" data-id="' + m.id + '">停用</button>' : '') +
+        '<button class="primary" data-act="regen-member" data-id="' + m.id + '">給他專屬連結</button>' +
+        (m.active ? '<button class="danger" data-act="deactivate-member" data-id="' + m.id + '">停用此成員</button>' : '') +
         '</div>' : '') + '</div></div>').join('') + '</div>';
   if (S.newLink) {
     h += '<div class="card"><h2>' + esc(S.newLink.name) + ' 的專屬連結</h2>' +
-      '<p class="muted small">只顯示這一次，請馬上複製傳給他。產生新連結後，舊連結立刻失效。</p>' +
+      '<p class="muted small">按下面複製，傳給他本人就好。只顯示這一次；他之前的舊連結已失效。</p>' +
       '<div class="linkbox" id="newLinkBox">' + esc(S.newLink.url) + '</div>' +
-      '<p><button class="primary big" data-act="copy-link">複製連結</button></p></div>';
+      '<p><button class="primary big" data-act="copy-link">複製連結，傳給他</button></p></div>';
   }
   if (isAdmin()) {
     h += '<div class="card"><h2>加入成員</h2><label>名字</label>' +
@@ -958,7 +958,7 @@ document.addEventListener('click', async ev => {
     }
     else if (act === 'regen-member') {
       const m = members().find(x => x.id === id);
-      if (!confirm('產生新連結後，' + m.name + ' 的舊連結立刻失效。確定？')) return;
+      if (!confirm('會產生一條新的專屬連結給 ' + m.name + '，複製傳給他即可；他之前的舊連結會失效。確定？')) return;
       const g = await genTokenAndHash();
       await rpc('trip_admin_regenerate_member', {p_token:TOKEN, p_member_id:id, p_token_hash:g.hash});
       S.newLink = {name:m.name, url:g.url};
@@ -966,7 +966,7 @@ document.addEventListener('click', async ev => {
     }
     else if (act === 'deactivate-member') {
       const m = members().find(x => x.id === id);
-      if (!confirm('停用後 ' + m.name + ' 的連結就不能用了。確定？')) return;
+      if (!confirm('停用後 ' + m.name + ' 就進不來、不能填金額了，已填的紀錄會保留。確定？')) return;
       await rpc('trip_admin_deactivate_member', {p_token:TOKEN, p_member_id:id});
       await loadTrip();
     }
