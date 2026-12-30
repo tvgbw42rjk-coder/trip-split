@@ -160,6 +160,10 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
   }
   // no writes to pre-existing (non-trip) tables
   assert.doesNotMatch(sql, /(insert into|update|delete from|alter table|drop table)\s+public\.(?!trip|trips\b)/i);
+  // regression (live 2026-12-30): create-expense history must not reference the
+  // unassigned v_old record; old values go through scalar vars initialized null
+  assert.doesNotMatch(sql, /else v_old\.(total|mode) end/);
+  assert.match(sql, /v_old_total int := null; v_old_mode text := null;/);
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
