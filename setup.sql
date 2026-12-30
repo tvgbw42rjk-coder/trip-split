@@ -382,6 +382,7 @@ declare
   v_my_amount int := public.trip__int(p,'my_amount');
   v_my_extra int := public.trip__int(p,'my_extra');
   v_mode_changed boolean := false;
+  v_old_total int := null; v_old_mode text := null;
 begin
   if p_expense_id is not null then
     select * into v_old from public.trip_expenses where id = p_expense_id and trip_id = p_trip_id and not deleted;
@@ -390,6 +391,7 @@ begin
       raise exception 'only creator or admin can edit';
     end if;
     v_mode_changed := v_old.mode <> v_mode;
+    v_old_total := v_old.total; v_old_mode := v_old.mode;
   end if;
   if char_length(v_title) not between 1 and 80 then raise exception 'invalid title'; end if;
   if v_category not in ('餐飲','交通','住宿','門票','購物','其他') then raise exception 'invalid category'; end if;
@@ -486,8 +488,7 @@ begin
   perform public.trip__history(p_trip_id, v_id, v_actor,
     case when p_expense_id is null then 'create_expense' else 'update_expense' end,
     jsonb_build_object('title', v_title, 'total', v_total, 'mode', v_mode,
-      'payer_id', v_payer, 'old_total', case when p_expense_id is null then null else v_old.total end,
-      'old_mode', case when p_expense_id is null then null else v_old.mode end));
+      'payer_id', v_payer, 'old_total', v_old_total, 'old_mode', v_old_mode));
   return v_id;
 end $$;
 revoke all on function public.trip__write_expense(jsonb,uuid,uuid,jsonb) from public, anon, authenticated;
