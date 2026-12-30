@@ -171,13 +171,14 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.1 · 2026-12-30/);
+  assert.match(html, /v1\.2 · 2026-12-30/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
   assert.match(html, /tesseract\.js@5\.1\.0/);
-  assert.match(html, /class="bottomnav/); // 功能選單固定在下欄
-  assert.doesNotMatch(html, /class="tabs"/);
+  assert.match(html, /class="bottombar/); // 下欄只留綠色新增按鈕
+  assert.match(html, /class="tabs"/); // 總覽/結算/成員在上方切換
+  assert.match(html, /toggle-new-trip/); // 建立新旅程收進綠色按鈕
   assert.ok(fs.existsSync(path.join(root, '.gitignore')));
   assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /ADMIN_LINK\.txt/);
 });
