@@ -116,7 +116,7 @@ test('overview renders mock day, token cleaned from URL, badge visible', async (
   const app = makeApp(fixture());
   await sleep(80);
   const text = app.doc.body.textContent;
-  assert.match(text, /v1\.12 · 2026-12-30/);
+  assert.match(text, /v1\.13 · 2026-12-30/);
   assert.doesNotMatch(text, /宜蘭出遊/); assert.match(text, /總覽/);
   assert.match(text, /\$8,440/);
   assert.match(text, /午餐火鍋/);
@@ -194,7 +194,7 @@ test('mismatch banner, settlement excludes it, copy text has no token', async ()
   assert.match(app.doc.body.textContent, /金額未對上/);
   click(app, '[data-act="toggle-expense"][data-id="e9"]'); await sleep(20);
   assert.match(app.doc.body.textContent, /還差 \$150 未分配/);
-  click(app, '[data-act="tab"][data-id="settlement"]'); await sleep(20);
+  // 結算已併入總覽頁，往下滑就是結算
   const text = app.doc.body.textContent;
   assert.match(text, /Max → 小明/);
   assert.match(text, /\$1,850/);
