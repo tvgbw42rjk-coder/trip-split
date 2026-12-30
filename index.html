@@ -73,7 +73,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.2 · 2026-12-30</span>
+  <span class="badge">v1.3 · 2026-12-30</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -363,7 +363,7 @@ function renderTrip() {
   h += '<div class="card"><h2>' + esc(t.name) +
     (t.locked ? '<span class="pill warn">已鎖定結算</span>' : '') +
     (t.archived ? '<span class="pill grey">已封存</span>' : '') + '</h2>' +
-    '<div class="muted">' + (isAdmin() ? '你是管理者' : '你是 ' + esc(memberName(myId()))) +
+     '<div class="muted">' + (isAdmin() ? '你是管理者' + (myId() ? ' · ' + esc(memberName(myId())) : '') : '你是 ' + esc(memberName(myId()))) +
     (t.start_date ? ' · ' + esc(t.start_date) + (t.end_date ? ' ～ ' + esc(t.end_date) : '') : '') + '</div>' +
     '<div class="grid3" style="margin-top:10px">' +
     '<div class="stat"><span>已完成支出</span><b>' + money(settle.total) + '</b></div>' +
@@ -565,11 +565,20 @@ function renderSettlement(settle) {
   return h;
 }
 function renderMembers() {
-  let h = '<div class="card"><h2>成員</h2>' +
+  const hasAdminMember = members().some(m => m.is_admin);
+  let h = '';
+  if (isAdmin() && !hasAdminMember) {
+    h += '<div class="banner warn">你還不在這趟的成員裡，所以不能填自己的金額。' +
+      '<p><button class="primary big" data-act="add-self">把我（Max）加入成員</button></p>' +
+      '如果下面已有一個是你，點他旁邊的「這是我」即可，不用重複加。</div>';
+  }
+  h += '<div class="card"><h2>成員</h2>' +
     members().map(m => '<div class="expense"><div class="top"><div><span class="title">' +
-      esc(m.name) + '</span>' + (m.id === myId() ? '<span class="pill">你</span>' : '') +
+      esc(m.name) + '</span>' + (m.is_admin ? '<span class="pill">管理者</span>' : '') +
+      (m.id === myId() ? '<span class="pill">你</span>' : '') +
       (m.active ? '' : '<span class="pill grey">已停用</span>') + '</div>' +
-      (isAdmin() ? '<div class="row shrink" style="gap:6px">' +
+      (isAdmin() && !m.is_admin ? '<div class="row shrink" style="gap:6px">' +
+        (!hasAdminMember ? '<button data-act="claim-self" data-id="' + m.id + '">這是我</button>' : '') +
         '<button data-act="regen-member" data-id="' + m.id + '">產生新連結</button>' +
         (m.active ? '<button class="danger" data-act="deactivate-member" data-id="' + m.id + '">停用</button>' : '') +
         '</div>' : '') + '</div></div>').join('') + '</div>';
@@ -921,6 +930,15 @@ document.addEventListener('click', async ev => {
     else if (act === 'copy-settlement') {
       const settle = computeSettlement(members(), S.data.expenses, S.data.participants);
       await copyText(buildCopyText(S.data.trip.name, settle), '結算明細已複製，貼到 LINE 即可');
+    }
+    else if (act === 'add-self') {
+      await rpc('trip_admin_add_self', {p_token:TOKEN, p_trip_id:S.tripId, p_name:'Max'});
+      await loadTrip();
+    }
+    else if (act === 'claim-self') {
+      if (!confirm('把這位成員設為你本人（管理者）？他原本的專屬連結會失效，你用管理連結進來就是他。')) return;
+      await rpc('trip_admin_add_self', {p_token:TOKEN, p_trip_id:S.tripId, p_member_id:id});
+      await loadTrip();
     }
     else if (act === 'add-member') {
       const name = $('#newMemberName').value.trim();

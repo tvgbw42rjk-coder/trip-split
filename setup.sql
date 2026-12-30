@@ -34,6 +34,8 @@ create table if not exists public.trip_members (
   created_at timestamptz not null default now()
 );
 create index if not exists trip_members_trip_idx on public.trip_members(trip_id, sort);
+-- admin (Max) is a member of every trip he creates; no separate member link
+alter table public.trip_members add column if not exists is_admin boolean not null default false;
 
 create table if not exists public.trip_stops (
   id uuid primary key default gen_random_uuid(),
@@ -152,7 +154,7 @@ end $$;
 
 create or replace function public.trip__require_trip(p_token text, p_trip_id uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_auth jsonb;
+declare v_auth jsonb; v_m record;
 begin
   v_auth := public.trip__auth(p_token);
   if not exists (select 1 from public.trips where id = p_trip_id) then
@@ -160,6 +162,14 @@ begin
   end if;
   if v_auth->>'role' = 'member' and (v_auth->>'trip_id')::uuid <> p_trip_id then
     raise exception 'unauthorized';
+  end if;
+  if v_auth->>'role' = 'admin' then
+    -- admin acts as his own member row in this trip (fill own amount etc.)
+    select m.id, m.name into v_m from public.trip_members m
+     where m.trip_id = p_trip_id and m.is_admin and m.active limit 1;
+    if found then
+      v_auth := v_auth || jsonb_build_object('member_id', v_m.id, 'member_name', v_m.name);
+    end if;
   end if;
   return v_auth;
 end $$;
@@ -244,13 +254,15 @@ end $$;
 create or replace function public.trip_admin_create_trip(p_token text, p_name text,
   p_start_date date default null, p_end_date date default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_id uuid;
+declare v_id uuid; v_me uuid;
 begin
   perform public.trip__require_admin(p_token);
   if char_length(trim(coalesce(p_name,''))) not between 1 and 80 then raise exception 'invalid name'; end if;
   insert into public.trips (name, start_date, end_date)
   values (trim(p_name), p_start_date, p_end_date) returning id into v_id;
-  perform public.trip__history(v_id, null, null, 'create_trip', jsonb_build_object('name', trim(p_name)));
+  insert into public.trip_members (trip_id, name, token_hash, sort, is_admin)
+  values (v_id, 'Max', null, 0, true) returning id into v_me;
+  perform public.trip__history(v_id, null, v_me, 'create_trip', jsonb_build_object('name', trim(p_name)));
   return jsonb_build_object('id', v_id);
 end $$;
 
@@ -315,6 +327,31 @@ begin
   return jsonb_build_object('id', v_id);
 end $$;
 
+create or replace function public.trip_admin_add_self(p_token text, p_trip_id uuid,
+  p_name text default 'Max', p_member_id uuid default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid; v_sort int;
+begin
+  perform public.trip__require_admin(p_token);
+  if not exists (select 1 from public.trips where id = p_trip_id) then raise exception 'trip not found'; end if;
+  select id into v_id from public.trip_members
+   where trip_id = p_trip_id and is_admin limit 1;
+  if v_id is not null then return jsonb_build_object('id', v_id, 'already', true); end if;
+  if p_member_id is not null then
+    -- claim an existing member row as the admin himself; its link stops working
+    update public.trip_members set is_admin = true, token_hash = null, active = true
+     where id = p_member_id and trip_id = p_trip_id returning id into v_id;
+    if not found then raise exception 'member not found'; end if;
+  else
+    if char_length(trim(coalesce(p_name,''))) not between 1 and 40 then raise exception 'invalid name'; end if;
+    select coalesce(min(sort),1)-1 into v_sort from public.trip_members where trip_id = p_trip_id;
+    insert into public.trip_members (trip_id, name, token_hash, sort, is_admin)
+    values (p_trip_id, trim(p_name), null, v_sort, true) returning id into v_id;
+  end if;
+  perform public.trip__history(p_trip_id, null, v_id, 'add_self', jsonb_build_object('member_id', v_id));
+  return jsonb_build_object('id', v_id);
+end $$;
+
 create or replace function public.trip_admin_regenerate_member(p_token text, p_member_id uuid,
   p_token_hash text) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -323,7 +360,7 @@ begin
   perform public.trip__require_admin(p_token);
   if coalesce(p_token_hash,'') !~ '^[0-9a-f]{64}$' then raise exception 'invalid token hash'; end if;
   update public.trip_members set token_hash = p_token_hash, active = true
-   where id = p_member_id returning trip_id into v_trip;
+   where id = p_member_id and not is_admin returning trip_id into v_trip;
   if not found then raise exception 'member not found'; end if;
   perform public.trip__history(v_trip, null, null, 'regenerate_member',
     jsonb_build_object('member_id', p_member_id));
@@ -336,7 +373,7 @@ declare v_trip uuid;
 begin
   perform public.trip__require_admin(p_token);
   update public.trip_members set active = false
-   where id = p_member_id returning trip_id into v_trip;
+   where id = p_member_id and not is_admin returning trip_id into v_trip;
   if not found then raise exception 'member not found'; end if;
   perform public.trip__history(v_trip, null, null, 'deactivate_member',
     jsonb_build_object('member_id', p_member_id));
@@ -352,7 +389,7 @@ begin
     'me', v_auth,
     'trip', (select to_jsonb(t) from public.trips t where t.id = p_trip_id),
     'members', coalesce((select jsonb_agg(jsonb_build_object(
-        'id',m.id,'name',m.name,'active',m.active,'sort',m.sort) order by m.sort, m.created_at)
+        'id',m.id,'name',m.name,'active',m.active,'sort',m.sort,'is_admin',m.is_admin) order by m.sort, m.created_at)
       from public.trip_members m where m.trip_id = p_trip_id), '[]'::jsonb),
     'stops', coalesce((select jsonb_agg(to_jsonb(s) order by s.date, s.time nulls last, s.created_at)
       from public.trip_stops s where s.trip_id = p_trip_id), '[]'::jsonb),
@@ -700,6 +737,7 @@ revoke all on function
   public.trip_admin_update_trip(text,uuid,jsonb),
   public.trip_admin_delete_trip(text,uuid),
   public.trip_admin_add_member(text,uuid,text,text),
+  public.trip_admin_add_self(text,uuid,text,uuid),
   public.trip_admin_regenerate_member(text,uuid,text),
   public.trip_admin_deactivate_member(text,uuid),
   public.trip_get_trip(text,uuid),
@@ -718,6 +756,7 @@ grant execute on function
   public.trip_admin_update_trip(text,uuid,jsonb),
   public.trip_admin_delete_trip(text,uuid),
   public.trip_admin_add_member(text,uuid,text,text),
+  public.trip_admin_add_self(text,uuid,text,uuid),
   public.trip_admin_regenerate_member(text,uuid,text),
   public.trip_admin_deactivate_member(text,uuid),
   public.trip_get_trip(text,uuid),
