@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>好友出遊分帳</title>
+<meta name="theme-color" content="#0b7a55">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="出遊分帳">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#f4f6f5;--card:#fff;--ink:#17211c;--muted:#61706a;--line:#dbe3df;--accent:#0b7a55;--accent-ink:#fff;--warn:#b45309;--warn-bg:#fff7e8;--bad:#b42318;--bad-bg:#fff1f0;--ok-bg:#e9f7f1;--radius:16px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
@@ -52,6 +57,8 @@ label{display:block;font-weight:700;margin:12px 0 5px}
 .expense .title{font-weight:800}
 .expense .amt{font-weight:800;white-space:nowrap;text-align:right}
 .expense button{white-space:nowrap;padding:10px 14px}
+.quickrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.quickrow button{flex:1;white-space:nowrap;padding:10px 8px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
@@ -75,7 +82,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.7 · 2026-12-30</span>
+  <span class="badge">v1.8 · 2026-12-30</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -148,7 +155,7 @@ function computeSettlement(members, expenses, participants) {
     incompleteCount: incomplete.length};
 }
 function money(n) { return '$' + Number(n || 0).toLocaleString('en-US'); }
-function buildCopyText(tripName, settlement) {
+function buildCopyText(tripName, settlement, payInfo) {
   const lines = ['【' + tripName + ' 分帳結算】',
     '已完成支出合計 ' + money(settlement.total) + '（' + settlement.completed + ' 筆）', '',
     '每個人：'];
@@ -158,7 +165,8 @@ function buildCopyText(tripName, settlement) {
   }
   lines.push('', '結清方式：');
   if (!settlement.transfers.length) lines.push('不用再轉帳，已結清。');
-  for (const t of settlement.transfers) lines.push(t.from + ' → ' + t.to + ' ' + money(t.amount));
+  for (const t of settlement.transfers) lines.push(t.from + ' → ' + t.to + ' ' + money(t.amount) +
+    (payInfo && payInfo[t.to_id] ? '（收款：' + payInfo[t.to_id] + '）' : ''));
   if (settlement.incomplete.length) {
     lines.push('', '尚未完成（未列入結算）：');
     for (const x of settlement.incomplete) {
@@ -167,6 +175,21 @@ function buildCopyText(tripName, settlement) {
           ? '，' + (x.status.diff > 0 ? '還差 ' + money(x.status.diff) : '超出 ' + money(-x.status.diff)) : '') + '）');
     }
   }
+  return lines.join('\n');
+}
+function buildReminderText(tripName, expenses, participants, members) {
+  const nameOf = id => { const m = members.find(x => x.id === id); return m ? m.name : '？'; };
+  const lines = ['【' + tripName + '】分帳還沒填完，麻煩補一下：'];
+  let any = false;
+  for (const e of expenses) {
+    const parts = participants.filter(x => x.expense_id === e.id);
+    const unfilled = parts.filter(x => participantTotal(e, x) == null);
+    if (unfilled.length) { any = true;
+      lines.push('・' + e.date + ' ' + e.title + ' ' + money(e.total) + '：' +
+        unfilled.map(x => nameOf(x.member_id)).join('、') + ' 還沒填'); }
+  }
+  if (!any) lines.push('全部都填完了，謝謝大家！');
+  lines.push('用自己的專屬連結進來填自己的金額就好。');
   return lines.join('\n');
 }
 /* OCR text parser: draft only, user must confirm */
@@ -206,7 +229,7 @@ function parseReceiptText(text) {
 }
 if (typeof window !== 'undefined') {
   window.TripSplit = {splitEqual, participantTotal, expenseStatus, computeSettlement,
-    buildCopyText, parseReceiptText, money};
+    buildCopyText, buildReminderText, parseReceiptText, money};
 }
 </script>
 <script>
@@ -402,8 +425,74 @@ function filteredExpenses() {
     return true;
   });
 }
+function myPending() {
+  const me = myId(); if (!me || locked()) return [];
+  return S.data.expenses.filter(e => {
+    if (e.mode === 'equal') return false;
+    const mine = partsOf(e.id).find(x => x.member_id === me);
+    return mine && participantTotal(e, mine) == null;
+  });
+}
+function lastMyAmount(mode) {
+  const me = myId(); let last = null;
+  for (const e of S.data.expenses) {
+    if (e.mode !== mode) continue;
+    const mine = partsOf(e.id).find(x => x.member_id === me);
+    if (!mine) continue;
+    const v = mode === 'mixed' ? mine.extra_amount : mine.amount;
+    if (v != null) last = v;
+  }
+  return last;
+}
+function quickButtons(e) {
+  const parts = partsOf(e.id);
+  let btns = '';
+  if (e.mode === 'individual') {
+    const share = Math.round(e.total / Math.max(parts.length, 1));
+    btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="' + share + '">平分我那份 ' + money(share) + '</button>';
+    const last = lastMyAmount('individual');
+    if (last != null) btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="' + last + '">跟上一筆一樣 ' + money(last) + '</button>';
+    btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="0">我沒參與（0元）</button>';
+  } else if (e.mode === 'mixed') {
+    btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="0">沒有加購（0元）</button>';
+    const last = lastMyAmount('mixed');
+    if (last != null && last > 0) btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="' + last + '">加購跟上一筆一樣 ' + money(last) + '</button>';
+  }
+  return btns ? '<div class="quickrow">' + btns + '</div>' : '';
+}
+function renderMyPending() {
+  const pend = myPending();
+  if (!pend.length) return '';
+  let h = '<div class="card"><h2>待我填寫（' + pend.length + ' 筆）</h2>' +
+    '<p class="muted small">填完就消失，不用在下面找。按快速按鈕一鍵填好，或自己輸入金額。</p>';
+  for (const e of pend) {
+    h += '<div class="expense"><div><span class="title">' + esc(e.date) + ' ' + esc(e.title) + '</span>' +
+      '<div class="muted small">總金額 ' + money(e.total) + ' · ' + esc(memberName(e.payer_id)) + ' 墊付 · ' +
+      (e.mode === 'mixed' ? '你加購多少？' : '你要付多少？') + '</div></div>' +
+      quickButtons(e) +
+      '<div class="row"><input id="pendAmt-' + e.id + '" type="number" inputmode="numeric" min="0" placeholder="自己輸入金額">' +
+      '<button class="primary shrink" data-act="save-pending" data-id="' + e.id + '">確認</button></div></div>';
+  }
+  return h + '</div>';
+}
+function renderHomeBanner() {
+  try {
+    if (localStorage.getItem('tripSplitHomeDismissed')) return '';
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return '';
+    if (window.navigator.standalone) return '';
+  } catch (e) {}
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const how = ios
+    ? '用 Safari 開啟後，點下面分享按鈕 →「加入主畫面」'
+    : '點瀏覽器右上角選單 →「加入主畫面」或「安裝應用程式」';
+  return '<div class="banner ok">把分帳加到手機桌面，之後點圖示就進來，不用回 LINE 翻連結。<br>' +
+    '<span class="small">' + how + '。在 LINE 裡點開時，先用瀏覽器開啟再加入。</span>' +
+    '<p style="margin:8px 0 0"><button data-act="dismiss-home">知道了，不再顯示</button></p></div>';
+}
 function renderOverview(settle) {
-  let h = '<div class="chips">' +
+  let h = renderHomeBanner() + renderMyPending();
+  if (settle.incompleteCount) h += '<p><button class="big" data-act="copy-reminder">複製提醒文字，貼到 LINE 催填</button></p>';
+  h += '<div class="chips">' +
     [['all','全部'],['incomplete','未完成'],['noreceipt','未附收據']].map(([k,label]) =>
       '<button class="chip' + (S.filter === k ? ' on' : '') + '" data-act="filter" data-id="' + k + '">' + label + '</button>').join('') +
     '</div>';
@@ -488,13 +577,14 @@ function renderExpenseDetail(e, parts, st) {
   }
   // own amount input
   const mine = parts.find(p => p.member_id === me);
-  if (!isAdmin() && mine && e.mode !== 'equal' && !locked()) {
+  if (mine && e.mode !== 'equal' && !locked()) {
     const cur = e.mode === 'mixed' ? mine.extra_amount : mine.amount;
     h += '<label>' + esc(memberName(me)) + '，你這一筆' +
       (e.mode === 'mixed' ? '加購多少？（沒有加購填 0）' : '要付多少？') + '</label>' +
       '<div class="row"><input id="myAmt-' + e.id + '" type="number" inputmode="numeric" min="0" ' +
       'value="' + (cur == null ? '' : cur) + '" placeholder="輸入金額">' +
       '<button class="primary shrink" data-act="save-my-amount" data-id="' + e.id + '">確認我的金額</button></div>' +
+      quickButtons(e) +
       '<p class="muted small">你只能改自己的金額，別人的只能看。</p>';
   }
   if (e.note) h += '<p class="small">備註：' + esc(e.note) + '</p>';
@@ -556,7 +646,10 @@ function renderSettlement(settle) {
     '</table><h3>最後這樣結清</h3>';
   h += settle.transfers.length
     ? settle.transfers.map(t => '<div class="expense"><div class="top"><div>' +
-        esc(t.from) + ' → ' + esc(t.to) + '</div><div class="amt">' + money(t.amount) + '</div></div></div>').join('')
+        esc(t.from) + ' → ' + esc(t.to) +
+        ((members().find(m => m.id === t.to_id) || {}).pay_info
+          ? '<div class="muted small">收款：' + esc(members().find(m => m.id === t.to_id).pay_info) + '</div>' : '') +
+        '</div><div class="amt">' + money(t.amount) + '</div></div></div>').join('')
     : '<p class="muted">不用再轉帳，已結清。</p>';
   if (settle.incomplete.length) {
     h += '<h3>尚未完成（未列入結算）</h3>' + settle.incomplete.map(x =>
@@ -580,7 +673,8 @@ function renderMembers() {
     members().map(m => '<div class="expense"><div class="top"><div><span class="title">' +
       esc(m.name) + '</span>' + (m.is_admin ? '<span class="pill">管理者</span>' : '') +
       (m.id === myId() ? '<span class="pill">你</span>' : '') +
-      (m.active ? '' : '<span class="pill grey">已停用</span>') + '</div>' +
+      (m.active ? '' : '<span class="pill grey">已停用</span>') +
+      (m.pay_info ? '<div class="muted small">收款：' + esc(m.pay_info) + '</div>' : '') + '</div>' +
       (isAdmin() && !m.is_admin ? '<div class="row shrink" style="gap:6px">' +
         (!hasAdminMember ? '<button data-act="claim-self" data-id="' + m.id + '">這是我</button>' : '') +
         '<button class="primary" data-act="regen-member" data-id="' + m.id + '">給他專屬連結</button>' +
@@ -591,6 +685,13 @@ function renderMembers() {
       '<p class="muted small">按下面複製，傳給他本人就好。只顯示這一次；他之前的舊連結已失效。</p>' +
       '<div class="linkbox" id="newLinkBox">' + esc(S.newLink.url) + '</div>' +
       '<p><button class="primary big" data-act="copy-link">複製連結，傳給他</button></p></div>';
+  }
+  if (myId()) {
+    const meRow = members().find(m => m.id === myId()) || {};
+    h += '<div class="card"><h2>我的收款資訊</h2>' +
+      '<p class="muted small">填了之後，結算時要轉帳給你的人會看到，不用再問你帳號。</p>' +
+      '<input id="myPayInfo" maxlength="200" placeholder="例如：玉山銀行 808 帳號 1234567890／LINE Pay 連結" value="' + esc(meRow.pay_info || '') + '">' +
+      '<p><button class="primary big" data-act="save-pay-info">儲存收款資訊</button></p></div>';
   }
   if (isAdmin()) {
     h += '<div class="card"><h2>加入成員</h2><label>名字</label>' +
@@ -627,7 +728,7 @@ function openForm(expense, presetDate, presetStop) {
     stopName: expense ? (((S.data.stops || []).find(s => s.id === expense.stop_id) || {}).name || '')
       : (presetStop || ''),
     payerId: expense ? expense.payer_id : (me || (members()[0] || {}).id),
-    mode: expense ? expense.mode : 'individual',
+    mode: expense ? expense.mode : 'equal',
     shared: expense && expense.shared_amount != null ? expense.shared_amount : '',
     remainderId: expense ? expense.remainder_member_id : null,
     participantIds: expense ? parts.map(p => p.member_id)
@@ -698,7 +799,8 @@ function renderForm() {
     '<label>這筆怎麼分？</label><div class="seg">' +
     [['individual','各自負擔','每人填自己的'],['equal','平分','自動分'],['mixed','混合','公共平分＋加購']]
       .map(([k,label,sub]) => '<button data-act="form-mode" data-id="' + k + '" class="' +
-        (f.mode === k ? 'on' : '') + '">' + label + '<small>' + sub + '</small></button>').join('') + '</div>';
+        (f.mode === k ? 'on' : '') + '">' + label + '<small>' + sub + '</small></button>').join('') + '</div>' +
+    '<p class="muted small">門票、住宿、交通這種大家一樣多的，選平分就好，成員不用進來填；餐飲各自點的再選各自負擔。</p>';
   if (f.mode === 'mixed') {
     h += '<label>公共金額（平分的部分）</label><input id="fShared" type="number" inputmode="numeric" min="0" value="' +
       esc(f.shared) + '" placeholder="例如：火鍋 2000，飲料各自加購">';
@@ -713,11 +815,11 @@ function renderForm() {
       partMembers.map(m => '<option value="' + m.id + '"' +
         (m.id === f.remainderId ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('') + '</select>';
   }
-  if (!isAdmin() && f.mode === 'individual') {
+  if (f.mode === 'individual') {
     h += '<label>我這一筆要付多少？（可晚點再填）</label>' +
       '<input id="fMyAmount" type="number" inputmode="numeric" min="0" value="' + esc(f.myAmount) + '">';
   }
-  if (!isAdmin() && f.mode === 'mixed') {
+  if (f.mode === 'mixed') {
     h += '<label>我加購多少？（沒有加購填 0，可晚點再填）</label>' +
       '<input id="fMyExtra" type="number" inputmode="numeric" min="0" value="' + esc(f.myExtra) + '">';
   }
@@ -934,9 +1036,35 @@ document.addEventListener('click', async ev => {
       delete S.receiptCache[id];
       await loadTrip();
     }
+    else if (act === 'quick-fill') {
+      const v = parseInt(ev.currentTarget.getAttribute('data-val'), 10);
+      await rpc('trip_update_my_amount', {p_token: TOKEN, p_expense_id:id, p_amount:v});
+      await loadTrip();
+    }
+    else if (act === 'save-pending') {
+      const v = parseInt(document.getElementById('pendAmt-' + id).value, 10);
+      if (isNaN(v) || v < 0) return alert('請輸入正確金額（沒有也要填 0）');
+      await rpc('trip_update_my_amount', {p_token: TOKEN, p_expense_id:id, p_amount:v});
+      await loadTrip();
+    }
+    else if (act === 'copy-reminder') {
+      await copyText(buildReminderText(S.data.trip.name, S.data.expenses, S.data.participants, members()),
+        '提醒文字已複製，貼到 LINE 即可');
+    }
+    else if (act === 'dismiss-home') {
+      try { localStorage.setItem('tripSplitHomeDismissed', '1'); } catch (e) {}
+      renderTrip();
+    }
+    else if (act === 'save-pay-info') {
+      const v = document.getElementById('myPayInfo').value.trim();
+      await rpc('trip_update_my_pay_info', {p_token: TOKEN, p_trip_id:S.tripId, p_pay_info:v});
+      await loadTrip();
+      alert('收款資訊已儲存');
+    }
     else if (act === 'copy-settlement') {
       const settle = computeSettlement(members(), S.data.expenses, S.data.participants);
-      await copyText(buildCopyText(S.data.trip.name, settle), '結算明細已複製，貼到 LINE 即可');
+      const payInfo = {}; for (const m of members()) if (m.pay_info) payInfo[m.id] = m.pay_info;
+      await copyText(buildCopyText(S.data.trip.name, settle, payInfo), '結算明細已複製，貼到 LINE 即可');
     }
     else if (act === 'add-self') {
       await rpc('trip_admin_add_self', {p_token:TOKEN, p_trip_id:S.tripId, p_name:'Max'});

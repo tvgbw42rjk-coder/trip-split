@@ -36,6 +36,7 @@ create table if not exists public.trip_members (
 create index if not exists trip_members_trip_idx on public.trip_members(trip_id, sort);
 -- admin (Max) is a member of every trip he creates; no separate member link
 alter table public.trip_members add column if not exists is_admin boolean not null default false;
+alter table public.trip_members add column if not exists pay_info text;
 
 create table if not exists public.trip_stops (
   id uuid primary key default gen_random_uuid(),
@@ -389,7 +390,7 @@ begin
     'me', v_auth,
     'trip', (select to_jsonb(t) from public.trips t where t.id = p_trip_id),
     'members', coalesce((select jsonb_agg(jsonb_build_object(
-        'id',m.id,'name',m.name,'active',m.active,'sort',m.sort,'is_admin',m.is_admin) order by m.sort, m.created_at)
+        'id',m.id,'name',m.name,'active',m.active,'sort',m.sort,'is_admin',m.is_admin,'pay_info',m.pay_info) order by m.sort, m.created_at)
       from public.trip_members m where m.trip_id = p_trip_id), '[]'::jsonb),
     'stops', coalesce((select jsonb_agg(to_jsonb(s) order by s.date, s.time nulls last, s.created_at)
       from public.trip_stops s where s.trip_id = p_trip_id), '[]'::jsonb),
@@ -731,6 +732,19 @@ begin
 end $$;
 
 -- grants: EXECUTE only on public RPCs
+create or replace function public.trip_update_my_pay_info(p_token text, p_trip_id uuid, p_pay_info text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_auth jsonb; v_me uuid;
+begin
+  v_auth := public.trip__require_trip(p_token, p_trip_id);
+  v_me := nullif(v_auth->>'member_id','')::uuid;
+  if v_me is null then raise exception 'not a member'; end if;
+  if length(coalesce(p_pay_info,'')) > 200 then raise exception 'pay info too long'; end if;
+  update public.trip_members set pay_info = nullif(trim(coalesce(p_pay_info,'')),'')
+   where id = v_me and trip_id = p_trip_id;
+  return jsonb_build_object('ok', true);
+end $$;
+
 revoke all on function
   public.trip_whoami(text), public.trip_admin_list_trips(text),
   public.trip_admin_create_trip(text,text,date,date),
@@ -748,7 +762,8 @@ revoke all on function
   public.trip_add_receipt(text,uuid,jsonb),
   public.trip_get_receipt(text,uuid),
   public.trip_delete_receipt(text,uuid),
-  public.trip_resolve_difference(text,uuid,uuid,text)
+  public.trip_resolve_difference(text,uuid,uuid,text),
+  public.trip_update_my_pay_info(text,uuid,text)
   from public;
 grant execute on function
   public.trip_whoami(text), public.trip_admin_list_trips(text),
@@ -767,5 +782,6 @@ grant execute on function
   public.trip_add_receipt(text,uuid,jsonb),
   public.trip_get_receipt(text,uuid),
   public.trip_delete_receipt(text,uuid),
-  public.trip_resolve_difference(text,uuid,uuid,text)
+  public.trip_resolve_difference(text,uuid,uuid,text),
+  public.trip_update_my_pay_info(text,uuid,text)
   to anon, authenticated;
