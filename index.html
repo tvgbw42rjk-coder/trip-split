@@ -27,10 +27,11 @@ label{display:block;font-weight:700;margin:12px 0 5px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .stat{background:var(--ok-bg);border-radius:14px;padding:10px 6px;text-align:center}
 .stat span{display:block;font-size:12px;color:var(--muted)}.stat b{font-size:18px}
-.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:760px;margin:0 auto}
-.bottomnav.cols3{grid-template-columns:repeat(3,1fr)}
-.bottomnav button{min-height:56px;font-size:16px;padding:10px 4px}
-.bottomnav button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.tabs button{min-height:52px;font-size:16px}
+.tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+.bottombar button{width:100%;min-height:58px;font-size:18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .chip{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;background:var(--card);cursor:pointer;min-height:44px}
 .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -72,7 +73,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.1 · 2026-12-30</span>
+  <span class="badge">v1.2 · 2026-12-30</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -232,7 +233,7 @@ let TOKEN = null;
 
 const S = {me:null, trips:null, tripId:null, data:null, tab:'overview',
   filter:'all', openExpense:null, form:null, lastSync:null, busy:false,
-  receiptCache:{}, newLink:null, error:null};
+  receiptCache:{}, newLink:null, error:null, showNewTrip:false};
 
 async function rpc(name, params) {
   const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
@@ -312,15 +313,20 @@ function renderAdminTrips() {
     '<div class="muted small">' + esc(t.start_date || '') + (t.end_date ? ' ～ ' + esc(t.end_date) : '') +
     ' · ' + t.member_count + ' 位成員 · ' + t.expense_count + ' 筆支出</div></div>' +
     '<div class="amt">開啟 ›</div></div></div>').join('');
+  const showForm = S.showNewTrip || !(S.trips || []).length;
   $('#app').innerHTML =
     '<div class="card"><h2>我的旅程（管理者）</h2>' +
     (rows || '<p class="muted">還沒有旅程，先建立一趟。</p>') + '</div>' +
-    '<div class="card"><h2>建立新旅程</h2>' +
-    '<label>旅程名稱</label><input id="ntName" placeholder="例如：宜蘭好友出遊">' +
-    '<div class="row"><div><label>開始日期</label><input id="ntStart" type="date"></div>' +
-    '<div><label>結束日期</label><input id="ntEnd" type="date"></div></div>' +
-    '<p><button class="primary big" data-act="create-trip">建立旅程</button></p>' +
-    '<p class="muted small">建立後在「成員」頁加入好友，每個人產生一條專屬連結傳給他。</p></div>';
+    (showForm ?
+      '<div class="card" id="newTripCard"><h2>建立新旅程</h2>' +
+      '<label>旅程名稱</label><input id="ntName" placeholder="例如：宜蘭好友出遊">' +
+      '<div class="row"><div><label>開始日期</label><input id="ntStart" type="date"></div>' +
+      '<div><label>結束日期</label><input id="ntEnd" type="date"></div></div>' +
+      '<p><button class="primary big" data-act="create-trip">建立旅程</button></p>' +
+      '<p class="muted small">建立後在「成員」頁加入好友，每個人產生一條專屬連結傳給他。</p></div>'
+      : '') +
+    '<div class="bottombar"><button class="primary" data-act="toggle-new-trip">' +
+    (showForm && (S.trips || []).length ? '收起建立表單' : '＋ 建立新旅程') + '</button></div>';
 }
 async function loadTrip(keepView) {
   S.data = await rpc('trip_get_trip', {p_token: TOKEN, p_trip_id: S.tripId});
@@ -370,16 +376,15 @@ function renderTrip() {
   if (locked()) h += '<div class="banner warn">結算已鎖定，不能再新增或修改。' +
     (isAdmin() ? '管理者可在「成員」頁解除鎖定。' : '') + '</div>';
   h += '</div>';
-  if (S.tab === 'overview') h += renderOverview(settle);
-  else if (S.tab === 'settlement') h += renderSettlement(settle);
-  else h += renderMembers();
-  h += '<nav class="bottomnav' + (locked() ? ' cols3' : '') + '">' +
+  h += '<div class="tabs">' +
     ['overview:總覽','settlement:結算','members:成員'].map(x => {
       const [k, label] = x.split(':');
       return '<button data-act="tab" data-id="' + k + '" class="' + (S.tab === k ? 'on' : '') + '">' + label + '</button>';
-    }).join('') +
-    (locked() ? '' : '<button class="primary" data-act="new-expense">＋ 新增</button>') +
-    '</nav>';
+    }).join('') + '</div>';
+  if (S.tab === 'overview') h += renderOverview(settle);
+  else if (S.tab === 'settlement') h += renderSettlement(settle);
+  else h += renderMembers();
+  if (!locked()) h += '<div class="bottombar"><button class="primary" data-act="new-expense">＋ 新增支出</button></div>';
   $('#app').innerHTML = h;
   hydrateThumbs();
 }
@@ -839,12 +844,13 @@ document.addEventListener('click', async ev => {
       try { localStorage.setItem('tripSplitToken', tok); } catch (e) {}
       location.href = location.pathname + '?t=' + encodeURIComponent(tok);
     }
+    else if (act === 'toggle-new-trip') { S.showNewTrip = !S.showNewTrip; renderAdminTrips(); const c = $('#newTripCard'); if (c) c.scrollIntoView({behavior:'smooth'}); }
     else if (act === 'create-trip') {
       const name = $('#ntName').value.trim();
       if (!name) return alert('請填旅程名稱');
       const r = await rpc('trip_admin_create_trip', {p_token:TOKEN, p_name:name,
         p_start_date: $('#ntStart').value || null, p_end_date: $('#ntEnd').value || null});
-      S.tripId = r.id; S.tab = 'members'; await loadTrip();
+      S.showNewTrip = false; S.tripId = r.id; S.tab = 'members'; await loadTrip();
     }
     else if (act === 'open-trip') { S.tripId = id; S.tab = 'overview'; await loadTrip(); }
     else if (act === 'back-trips') { await loadTrips(); }
