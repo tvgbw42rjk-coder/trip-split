@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>好友出遊分帳</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#17211c;--muted:#61706a;--line:#dbe3df;--accent:#0b7a55;--accent-ink:#fff;--warn:#b45309;--warn-bg:#fff7e8;--bad:#b42318;--bad-bg:#fff1f0;--ok-bg:#e9f7f1;--radius:16px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+header h1{font-size:19px;margin:0;flex:1}
+.badge{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.sync{font-size:12px;color:var(--muted);white-space:nowrap}
+main{max-width:760px;margin:0 auto;padding:14px 12px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:0 0 8px}h3{font-size:16px;margin:14px 0 6px}
+.muted{color:var(--muted);font-size:14px}.small{font-size:13px}
+button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 16px;min-height:48px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.big{width:100%;font-size:17px;padding:15px}
+input,select,textarea{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);min-height:48px}
+label{display:block;font-weight:700;margin:12px 0 5px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row .shrink{flex:0 0 auto}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.stat{background:var(--ok-bg);border-radius:14px;padding:10px 6px;text-align:center}
+.stat span{display:block;font-size:12px;color:var(--muted)}.stat b{font-size:18px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;background:var(--card);cursor:pointer;min-height:44px}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font-size:12px;font-weight:700;margin-left:5px;vertical-align:1px}
+.pill.warn{border-color:var(--warn);color:var(--warn)}
+.pill.bad{border-color:var(--bad);color:var(--bad)}
+.pill.grey{border-color:var(--line);color:var(--muted)}
+.banner{border-radius:14px;padding:12px;margin-bottom:12px;font-weight:700}
+.banner.warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+.banner.bad{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}
+.banner.ok{background:var(--ok-bg);color:var(--accent);border:1px solid var(--accent)}
+.dayhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dayhead .total{color:var(--accent);font-weight:800;white-space:nowrap}
+.stopname{font-weight:800;margin:12px 0 4px;color:var(--muted);font-size:14px}
+.expense{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;background:#fff}
+.expense .top{display:flex;justify-content:space-between;gap:10px;cursor:pointer}
+.expense .title{font-weight:800}
+.expense .amt{font-weight:800;white-space:nowrap;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.seg button{padding:12px 4px}.seg button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.seg small{display:block;font-weight:500;font-size:12px}
+.check{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;margin:6px 0;font-weight:700;cursor:pointer}
+.check input{width:24px;height:24px;min-height:0;flex:0 0 auto}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.thumbs figure{margin:0;text-align:center}
+.thumbs img{width:92px;height:92px;object-fit:cover;border-radius:12px;border:1px solid var(--line);cursor:pointer;background:var(--bg)}
+.thumbs figcaption{font-size:12px;color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
+.modal img{max-width:100%;max-height:92vh;border-radius:12px}
+.hidden{display:none!important}
+.linkbox{word-break:break-all;background:var(--warn-bg);border:1px solid var(--warn);border-radius:12px;padding:12px;font-size:14px}
+.hist{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding:7px 0}
+.fab{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:736px;margin:0 auto;z-index:30}
+@media(min-width:700px){.fab{left:auto;right:24px;width:280px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>好友出遊分帳</h1>
+  <span class="sync" id="syncInfo"></span>
+  <span class="badge">v1.0 · 2026-12-30</span>
+</header>
+<main id="app"><div class="card">載入中…</div></main>
+<div id="modalRoot"></div>
+
+<script>
+'use strict';
+const SUPABASE_URL = 'https://djzubrofvczmzixsyuig.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_6b4JkWDuRLaPiQDy5DvIeg_bC4Ps30h';
+const CATEGORIES = ['餐飲','交通','住宿','門票','購物','其他'];
+const MODE_LABEL = {equal:'平分', individual:'各自負擔', mixed:'混合'};
+
+/* ===== pure logic (unit-tested) ===== */
+function splitEqual(total, participantIds, remainderId) {
+  const n = participantIds.length;
+  if (!n) return {};
+  const base = Math.floor(total / n);
+  const rem = total - base * n;
+  const out = {};
+  for (const id of participantIds) out[id] = base + (id === remainderId ? rem : 0);
+  return out;
+}
+function participantTotal(expense, p) {
+  if (expense.mode === 'mixed') return (p.amount == null || p.extra_amount == null) ? null : p.amount + p.extra_amount;
+  return p.amount == null ? null : p.amount;
+}
+function expenseStatus(expense, parts) {
+  const totals = parts.map(p => participantTotal(expense, p));
+  const filledSum = totals.reduce((s, v) => s + (v == null ? 0 : v), 0);
+  const unfilled = totals.filter(v => v == null).length;
+  const diff = expense.total - filledSum;
+  let state;
+  if (unfilled > 0) state = 'pending';
+  else if (diff !== 0) state = 'mismatch';
+  else state = 'complete';
+  return {state, filledSum, unfilled, diff,
+    label: state === 'complete' ? '已完成' : state === 'pending' ? '待填寫' : '金額未對上'};
+}
+function computeSettlement(members, expenses, participants) {
+  const byExpense = {};
+  for (const p of participants) (byExpense[p.expense_id] = byExpense[p.expense_id] || []).push(p);
+  const per = {};
+  for (const m of members) per[m.id] = {member_id:m.id, name:m.name, due:0, paid:0, balance:0};
+  const incomplete = [];
+  let total = 0, completed = 0;
+  for (const e of expenses) {
+    const parts = byExpense[e.id] || [];
+    const st = expenseStatus(e, parts);
+    if (st.state !== 'complete') { incomplete.push({expense:e, status:st}); continue; }
+    completed++; total += e.total;
+    if (per[e.payer_id]) per[e.payer_id].paid += e.total;
+    for (const p of parts) if (per[p.member_id]) per[p.member_id].due += participantTotal(e, p);
+  }
+  for (const id in per) per[id].balance = per[id].paid - per[id].due;
+  // greedy minimal transfers
+  const debtors = Object.values(per).filter(x => x.balance < 0)
+    .map(x => ({...x, amt:-x.balance})).sort((a,b) => b.amt - a.amt);
+  const creditors = Object.values(per).filter(x => x.balance > 0)
+    .map(x => ({...x, amt:x.balance})).sort((a,b) => b.amt - a.amt);
+  const transfers = [];
+  let i = 0, j = 0;
+  while (i < debtors.length && j < creditors.length) {
+    const amt = Math.min(debtors[i].amt, creditors[j].amt);
+    if (amt > 0) transfers.push({from_id:debtors[i].member_id, from:debtors[i].name,
+      to_id:creditors[j].member_id, to:creditors[j].name, amount:amt});
+    debtors[i].amt -= amt; creditors[j].amt -= amt;
+    if (debtors[i].amt === 0) i++;
+    if (creditors[j].amt === 0) j++;
+  }
+  return {per:Object.values(per), transfers, incomplete, total, completed,
+    incompleteCount: incomplete.length};
+}
+function money(n) { return '$' + Number(n || 0).toLocaleString('en-US'); }
+function buildCopyText(tripName, settlement) {
+  const lines = ['【' + tripName + ' 分帳結算】',
+    '已完成支出合計 ' + money(settlement.total) + '（' + settlement.completed + ' 筆）', '',
+    '每個人：'];
+  for (const p of settlement.per) {
+    lines.push(p.name + '：應付 ' + money(p.due) + '，已墊付 ' + money(p.paid) + '，' +
+      (p.balance > 0 ? '應收 ' + money(p.balance) : p.balance < 0 ? '應付 ' + money(-p.balance) : '已結清'));
+  }
+  lines.push('', '結清方式：');
+  if (!settlement.transfers.length) lines.push('不用再轉帳，已結清。');
+  for (const t of settlement.transfers) lines.push(t.from + ' → ' + t.to + ' ' + money(t.amount));
+  if (settlement.incomplete.length) {
+    lines.push('', '尚未完成（未列入結算）：');
+    for (const x of settlement.incomplete) {
+      lines.push('・' + x.expense.date + ' ' + x.expense.title + ' ' + money(x.expense.total) +
+        '（' + x.status.label + (x.status.state === 'mismatch'
+          ? '，' + (x.status.diff > 0 ? '還差 ' + money(x.status.diff) : '超出 ' + money(-x.status.diff)) : '') + '）');
+    }
+  }
+  return lines.join('\n');
+}
+/* OCR text parser: draft only, user must confirm */
+function parseReceiptText(text) {
+  const norm = String(text || '')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/，/g, ',').replace(/．/g, '.');
+  const lines = norm.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  let total = null;
+  const totalRe = /(合計|總計|應付金額|應付|總金額|TOTAL|AMOUNT\s*DUE)/i;
+  const numRe = /([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?/g;
+  for (const line of lines) {
+    if (!totalRe.test(line)) continue;
+    if (/小計|SUBTOTAL/i.test(line)) continue;
+    const nums = [...line.matchAll(numRe)].map(m => parseInt(m[1].replace(/,/g,''), 10));
+    if (nums.length) total = nums[nums.length - 1];
+  }
+  if (total == null) { // fallback: largest amount-like number
+    const all = [...norm.matchAll(/\$?\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,})(?:\.[0-9]{1,2})?/g)]
+      .map(m => parseInt(m[1].replace(/,/g,''), 10)).filter(n => n > 0 && n <= 10000000);
+    if (all.length) total = Math.max(...all);
+  }
+  let date = null;
+  let m = norm.match(/(20[0-9]{2})[\/\-.年]([0-9]{1,2})[\/\-.月]([0-9]{1,2})/);
+  if (m) date = m[1] + '-' + m[2].padStart(2,'0') + '-' + m[3].padStart(2,'0');
+  if (!date) {
+    m = norm.match(/(?:民國)?\s*(1[0-9]{2})[\/\-.年]([0-9]{1,2})[\/\-.月]([0-9]{1,2})/);
+    if (m) date = (parseInt(m[1],10) + 1911) + '-' + m[2].padStart(2,'0') + '-' + m[3].padStart(2,'0');
+  }
+  let shop = null;
+  for (const line of lines.slice(0, 6)) {
+    if (/[一-鿿]{2,}/.test(line) && !totalRe.test(line) && !/統一編號|發票|電話|地址/.test(line)) {
+      shop = line.replace(/\s+/g,' ').slice(0, 40); break;
+    }
+  }
+  return {shop, date, total};
+}
+if (typeof window !== 'undefined') {
+  window.TripSplit = {splitEqual, participantTotal, expenseStatus, computeSettlement,
+    buildCopyText, parseReceiptText, money};
+}
+</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayStr = () => { const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const nowTime = () => { const d = new Date();
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+
+let TOKEN = null;
+(function initToken() {
+  const q = new URLSearchParams(location.search);
+  const fromUrl = q.get('t');
+  if (fromUrl) {
+    TOKEN = fromUrl;
+    try { localStorage.setItem('tripSplitToken', fromUrl); } catch (e) {}
+    q.delete('t');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+  } else {
+    try { TOKEN = localStorage.getItem('tripSplitToken'); } catch (e) {}
+  }
+})();
+
+const S = {me:null, trips:null, tripId:null, data:null, tab:'overview',
+  filter:'all', openExpense:null, form:null, lastSync:null, busy:false,
+  receiptCache:{}, newLink:null, error:null};
+
+async function rpc(name, params) {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
+    method:'POST',
+    headers:{'apikey':SUPABASE_KEY, 'Authorization':'Bearer ' + SUPABASE_KEY,
+      'Content-Type':'application/json'},
+    body: JSON.stringify(params || {})});
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) {}
+  if (!res.ok) {
+    const msg = (data && (data.message || data.hint)) || ('HTTP ' + res.status);
+    throw new Error(translateErr(msg));
+  }
+  return data;
+}
+function translateErr(m) {
+  const map = {'unauthorized':'連結無效或已被停用，請跟管理者確認',
+    'admin only':'只有管理者能做這件事','trip locked':'這趟旅程已鎖定結算，不能再修改',
+    'no-receipt note required':'沒有收據時，備註必填（例如：夜市現金）',
+    'not all participants filled':'還有人沒填金額，不能處理差額',
+    'cannot resolve without going below 0':'這樣處理會讓金額變負數，請改指定其他人',
+    'receipt limit 6':'一筆最多存 6 張收據照片',
+    'only creator or admin can edit':'只有建立者或管理者能修改這筆',
+    'only creator or admin can delete':'只有建立者或管理者能刪除這筆',
+    'only uploader or admin can delete receipt':'只有上傳者或管理者能刪除這張收據',
+    'equal mode has no manual amount':'平分模式不用自己填金額',
+    'not a participant':'你不在這筆的參與者裡','no difference':'這筆金額已經對上，沒有差額'};
+  return map[m] || m;
+}
+function isAdmin() { return S.me && S.me.role === 'admin'; }
+function myId() { return S.me && S.me.member_id; }
+function members() { return (S.data && S.data.members) || []; }
+function memberName(id) {
+  if (!id) return '管理者';
+  const m = members().find(x => x.id === id);
+  return m ? m.name : '（已移除成員）';
+}
+function partsOf(expenseId) {
+  return ((S.data && S.data.participants) || []).filter(p => p.expense_id === expenseId);
+}
+function receiptsOf(expenseId) {
+  return ((S.data && S.data.receipts) || []).filter(r => r.expense_id === expenseId);
+}
+function locked() { return S.data && S.data.trip && S.data.trip.locked; }
+
+async function boot() {
+  if (!TOKEN) return renderNoToken();
+  try {
+    S.me = await rpc('trip_whoami', {p_token: TOKEN});
+  } catch (e) {
+    S.error = e.message;
+    return renderNoToken();
+  }
+  if (isAdmin()) { await loadTrips(); }
+  else { S.tripId = S.me.trip_id; await loadTrip(); }
+  startPolling();
+}
+function renderNoToken() {
+  $('#app').innerHTML = '<div class="card"><h2>需要專屬連結</h2>' +
+    (S.error ? '<div class="banner bad">' + esc(S.error) + '</div>' : '') +
+    '<p class="muted">請用管理者給你的專屬連結開啟。每個人一條連結，點開就知道你是誰，不用註冊、不用密碼。</p>' +
+    '<label>或貼上你的連結</label><input id="pasteLink" placeholder="貼上完整連結">' +
+    '<p><button class="primary big" data-act="paste-token">用這條連結進入</button></p></div>';
+}
+async function loadTrips() {
+  S.trips = await rpc('trip_admin_list_trips', {p_token: TOKEN});
+  S.tripId = null; S.data = null;
+  renderAdminTrips();
+}
+function renderAdminTrips() {
+  const rows = (S.trips || []).map(t =>
+    '<div class="expense"><div class="top" data-act="open-trip" data-id="' + t.id + '">' +
+    '<div><span class="title">' + esc(t.name) + '</span>' +
+    (t.locked ? '<span class="pill warn">已鎖定</span>' : '') +
+    (t.archived ? '<span class="pill grey">已封存</span>' : '') +
+    '<div class="muted small">' + esc(t.start_date || '') + (t.end_date ? ' ～ ' + esc(t.end_date) : '') +
+    ' · ' + t.member_count + ' 位成員 · ' + t.expense_count + ' 筆支出</div></div>' +
+    '<div class="amt">開啟 ›</div></div></div>').join('');
+  $('#app').innerHTML =
+    '<div class="card"><h2>我的旅程（管理者）</h2>' +
+    (rows || '<p class="muted">還沒有旅程，先建立一趟。</p>') + '</div>' +
+    '<div class="card"><h2>建立新旅程</h2>' +
+    '<label>旅程名稱</label><input id="ntName" placeholder="例如：宜蘭好友出遊">' +
+    '<div class="row"><div><label>開始日期</label><input id="ntStart" type="date"></div>' +
+    '<div><label>結束日期</label><input id="ntEnd" type="date"></div></div>' +
+    '<p><button class="primary big" data-act="create-trip">建立旅程</button></p>' +
+    '<p class="muted small">建立後在「成員」頁加入好友，每個人產生一條專屬連結傳給他。</p></div>';
+}
+async function loadTrip(keepView) {
+  S.data = await rpc('trip_get_trip', {p_token: TOKEN, p_trip_id: S.tripId});
+  S.me = S.data.me;
+  S.lastSync = new Date();
+  $('#syncInfo').textContent = '同步 ' + S.lastSync.toTimeString().slice(0,5);
+  if (!S.form) renderTrip();
+}
+function startPolling() {
+  setInterval(async () => {
+    if (!S.tripId || S.form || document.hidden || S.busy) return;
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+    try { await loadTrip(true); } catch (e) { /* keep old data on network error */ }
+  }, 5000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && S.tripId && !S.form) loadTrip(true).catch(() => {});
+  });
+}
+
+function statusPill(e, st) {
+  let h = st.state === 'complete' ? '<span class="pill">已完成</span>'
+    : st.state === 'pending' ? '<span class="pill warn">待填寫</span>'
+    : '<span class="pill bad">金額未對上</span>';
+  h += receiptsOf(e.id).length ? '<span class="pill grey">已附收據</span>'
+    : '<span class="pill warn">未附收據</span>';
+  return h;
+}
+function renderTrip() {
+  const d = S.data, t = d.trip;
+  const settle = computeSettlement(members(), d.expenses, d.participants);
+  let h = '';
+  if (isAdmin()) h += '<p><button data-act="back-trips">‹ 回旅程列表</button></p>';
+  h += '<div class="card"><h2>' + esc(t.name) +
+    (t.locked ? '<span class="pill warn">已鎖定結算</span>' : '') +
+    (t.archived ? '<span class="pill grey">已封存</span>' : '') + '</h2>' +
+    '<div class="muted">' + (isAdmin() ? '你是管理者' : '你是 ' + esc(memberName(myId()))) +
+    (t.start_date ? ' · ' + esc(t.start_date) + (t.end_date ? ' ～ ' + esc(t.end_date) : '') : '') + '</div>' +
+    '<div class="grid3" style="margin-top:10px">' +
+    '<div class="stat"><span>已完成支出</span><b>' + money(settle.total) + '</b></div>' +
+    '<div class="stat"><span>已完成</span><b>' + settle.completed + ' 筆</b></div>' +
+    '<div class="stat"><span>未完成</span><b>' + settle.incompleteCount + ' 筆</b></div></div>';
+  if (settle.incompleteCount) {
+    h += '<div class="banner warn" style="margin-top:10px">有 ' + settle.incompleteCount +
+      ' 筆還沒完成（待填寫或金額未對上），暫不列入結算。</div>';
+  }
+  if (locked()) h += '<div class="banner warn">結算已鎖定，不能再新增或修改。' +
+    (isAdmin() ? '管理者可在「成員」頁解除鎖定。' : '') + '</div>';
+  h += '</div>';
+  h += '<div class="tabs">' +
+    ['overview:總覽','settlement:結算','members:成員'].map(x => {
+      const [k, label] = x.split(':');
+      return '<button data-act="tab" data-id="' + k + '" class="' + (S.tab === k ? 'on' : '') + '">' + label + '</button>';
+    }).join('') + '</div>';
+  if (S.tab === 'overview') h += renderOverview(settle);
+  else if (S.tab === 'settlement') h += renderSettlement(settle);
+  else h += renderMembers();
+  if (!locked()) {
+    h += '<div class="fab"><button class="primary big" data-act="new-expense">＋ 新增支出</button></div>';
+  }
+  $('#app').innerHTML = h;
+  hydrateThumbs();
+}
+function filteredExpenses() {
+  return S.data.expenses.filter(e => {
+    if (S.filter === 'all') return true;
+    if (S.filter === 'incomplete')
+      return expenseStatus(e, partsOf(e.id)).state !== 'complete';
+    if (S.filter === 'noreceipt') return receiptsOf(e.id).length === 0;
+    return true;
+  });
+}
+function renderOverview(settle) {
+  let h = '<div class="chips">' +
+    [['all','全部'],['incomplete','未完成'],['noreceipt','未附收據']].map(([k,label]) =>
+      '<button class="chip' + (S.filter === k ? ' on' : '') + '" data-act="filter" data-id="' + k + '">' + label + '</button>').join('') +
+    '</div>';
+  const exps = filteredExpenses();
+  if (!exps.length) {
+    return h + '<div class="card"><p class="muted">這裡還沒有支出。付錢當下按下面「新增支出」，拍收據或手動建立都可以。</p></div>';
+  }
+  const days = {};
+  for (const e of exps) (days[e.date] = days[e.date] || []).push(e);
+  for (const date of Object.keys(days).sort()) {
+    const dayExps = days[date];
+    const daySettle = computeSettlement(members(), dayExps, S.data.participants);
+    h += '<div class="card"><div class="dayhead"><h2 style="margin:0">' + esc(date) + '</h2>' +
+      '<span class="daytotal">小計 ' + money(daySettle.total) + '</span></div>';
+    // group by stop (keep time order of first expense)
+    const groups = []; const seen = {};
+    for (const e of dayExps) {
+      const key = e.stop_id || ('none-' + e.id);
+      if (!seen[key]) {
+        const stop = (S.data.stops || []).find(s => s.id === e.stop_id);
+        seen[key] = {stop, items:[]}; groups.push(seen[key]);
+      }
+      seen[key].items.push(e);
+    }
+    for (const g of groups) {
+      if (g.stop) h += '<div class="stopname">' + esc((g.stop.time || '').slice(0,5)) + ' ' + esc(g.stop.name) + '</div>';
+      for (const e of g.items) h += renderExpenseCard(e);
+    }
+    h += '<h3>這天每個人</h3><table><tr><th>姓名</th><th>應付</th><th>已墊付</th></tr>' +
+      daySettle.per.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + money(p.due) +
+        '</td><td>' + money(p.paid) + '</td></tr>').join('') + '</table>' +
+      '<p class="muted small">只算已完成的支出。</p>';
+    if (!locked()) h += '<p><button data-act="new-expense" data-date="' + date + '">＋ 在這天新增支出</button></p>';
+    h += '</div>';
+  }
+  return h;
+}
+function renderExpenseCard(e) {
+  const parts = partsOf(e.id);
+  const st = expenseStatus(e, parts);
+  let h = '<div class="expense"><div class="top" data-act="toggle-expense" data-id="' + e.id + '">' +
+    '<div><span class="title">' + esc((e.time || '').slice(0,5)) + ' ' + esc(e.title) + '</span>' +
+    '<span class="pill grey">' + MODE_LABEL[e.mode] + '</span>' + statusPill(e, st) +
+    '<div class="muted small">' + esc(e.category) + ' · ' + esc(memberName(e.payer_id)) + ' 墊付' +
+    (e.creator_id && e.creator_id !== e.payer_id ? ' · ' + esc(memberName(e.creator_id)) + ' 建立' : '') +
+    (st.state === 'pending' ? ' · 已填 ' + money(st.filledSum) + '，還差 ' + money(Math.max(st.diff,0)) + '，' + st.unfilled + ' 人未填' : '') +
+    (st.state === 'mismatch' ? ' · ' + (st.diff > 0 ? '還差 ' + money(st.diff) + ' 未分配' : '超出 ' + money(-st.diff)) : '') +
+    '</div></div><div class="amt">' + money(e.total) + '<div class="muted small">' +
+    (S.openExpense === e.id ? '收起' : '明細 ›') + '</div></div></div>';
+  if (S.openExpense === e.id) h += renderExpenseDetail(e, parts, st);
+  return h + '</div>';
+}
+function renderExpenseDetail(e, parts, st) {
+  const me = myId();
+  let h = '<div style="margin-top:10px">';
+  if (e.mode === 'mixed') h += '<p class="muted small">公共 ' + money(e.shared_amount) +
+    ' 平分（餘數由 ' + esc(memberName(e.remainder_member_id)) + ' 吸收）＋各自加購。</p>';
+  if (e.mode === 'equal') h += '<p class="muted small">平分，餘數由 ' +
+    esc(memberName(e.remainder_member_id)) + ' 吸收。</p>';
+  h += '<table><tr><th>姓名</th><th>' + (e.mode === 'mixed' ? '公共分攤' : '應付') + '</th>' +
+    (e.mode === 'mixed' ? '<th>加購</th><th>合計</th>' : '') + '<th>狀態</th></tr>';
+  for (const p of parts) {
+    const tot = participantTotal(e, p);
+    h += '<tr><td>' + esc(memberName(p.member_id)) + (p.member_id === me ? '（你）' : '') + '</td>' +
+      '<td>' + (p.amount == null ? '—' : money(p.amount)) + '</td>' +
+      (e.mode === 'mixed' ? '<td>' + (p.extra_amount == null ? '—' : money(p.extra_amount)) +
+        '</td><td>' + (tot == null ? '—' : money(tot)) + '</td>' : '') +
+      '<td>' + (tot == null ? '<span class="pill warn">待填寫</span>' : '<span class="pill">已填</span>') + '</td></tr>';
+  }
+  h += '</table>';
+  if (st.state === 'mismatch') {
+    h += '<div class="banner bad" style="margin-top:10px">金額未對上：' +
+      (st.diff > 0 ? '還差 ' + money(st.diff) + ' 未分配' : '超出 ' + money(-st.diff)) +
+      '。先看收據找原因，各自修正自己的金額；系統不會自動平分差額。</div>';
+    if (isAdmin() && !locked()) {
+      h += '<label>管理者處理差額：指定誰補／吸收</label><div class="row">' +
+        '<select id="resolveMember-' + e.id + '">' +
+        parts.map(p => '<option value="' + p.member_id + '">' + esc(memberName(p.member_id)) + '</option>').join('') +
+        '</select></div><label>處理備註（必填，大家看得到）</label>' +
+        '<input id="resolveNote-' + e.id + '" placeholder="例如：服務費算在小明身上">' +
+        '<p><button class="primary" data-act="resolve" data-id="' + e.id + '">這樣處理差額</button></p>';
+    }
+  }
+  // own amount input
+  const mine = parts.find(p => p.member_id === me);
+  if (!isAdmin() && mine && e.mode !== 'equal' && !locked()) {
+    const cur = e.mode === 'mixed' ? mine.extra_amount : mine.amount;
+    h += '<label>' + esc(memberName(me)) + '，你這一筆' +
+      (e.mode === 'mixed' ? '加購多少？（沒有加購填 0）' : '要付多少？') + '</label>' +
+      '<div class="row"><input id="myAmt-' + e.id + '" type="number" inputmode="numeric" min="0" ' +
+      'value="' + (cur == null ? '' : cur) + '" placeholder="輸入金額">' +
+      '<button class="primary shrink" data-act="save-my-amount" data-id="' + e.id + '">確認我的金額</button></div>' +
+      '<p class="muted small">你只能改自己的金額，別人的只能看。</p>';
+  }
+  if (e.note) h += '<p class="small">備註：' + esc(e.note) + '</p>';
+  // receipts
+  const recs = receiptsOf(e.id);
+  h += '<h3>收據照片（' + recs.length + ' 張）</h3>';
+  if (recs.length) {
+    h += '<div class="thumbs">' + recs.map(r =>
+      '<figure><img data-receipt="' + r.id + '" alt="收據照片" data-act="view-receipt" data-id="' + r.id + '">' +
+      '<figcaption>點圖放大' +
+      ((!locked() && (isAdmin() || r.uploaded_by === me))
+        ? ' · <a href="#" data-act="delete-receipt" data-id="' + r.id + '">刪除</a>' : '') +
+      '</figcaption></figure>').join('') + '</div>';
+  } else {
+    h += '<p class="muted small">未附收據' + (e.no_receipt ? '（建立時已註明無收據）' : '') + '。</p>';
+  }
+  if (!locked() && recs.length < 6) {
+    h += '<label class="check" style="justify-content:center">＋ 拍收據或從相簿選' +
+      '<input type="file" accept="image/*" class="hidden" data-receipt-input="' + e.id + '"></label>';
+  }
+  // edit/delete
+  if (!locked() && (isAdmin() || e.creator_id === me)) {
+    h += '<div class="row" style="margin-top:10px">' +
+      '<button data-act="edit-expense" data-id="' + e.id + '">修改這筆</button>' +
+      '<button class="danger" data-act="delete-expense" data-id="' + e.id + '">刪除這筆</button></div>';
+  }
+  // history
+  const hist = (S.data.history || []).filter(x => x.expense_id === e.id);
+  if (hist.length) {
+    h += '<h3>紀錄</h3>' + hist.map(x =>
+      '<div class="hist">' + esc(String(x.created_at).replace('T',' ').slice(0,16)) + ' · ' +
+      esc(memberName(x.actor_member_id)) + ' · ' + esc(historyLabel(x)) + '</div>').join('');
+  }
+  return h + '</div>';
+}
+function historyLabel(x) {
+  const d = x.detail || {};
+  switch (x.action) {
+    case 'create_expense': return '建立支出 ' + money(d.total);
+    case 'update_expense': return '修改支出' + (d.old_total != null && d.old_total !== d.total
+      ? '，總金額 ' + money(d.old_total) + ' → ' + money(d.total) : '');
+    case 'delete_expense': return '刪除支出';
+    case 'update_my_amount': return '填寫金額 ' +
+      (d.old == null ? '（未填）' : money(d.old)) + ' → ' + money(d.new);
+    case 'add_receipt': return '新增收據照片';
+    case 'delete_receipt': return '刪除收據照片';
+    case 'resolve_difference': return '處理差額 ' + money(Math.abs(d.diff || 0)) +
+      '（' + esc(d.note || '') + '）';
+    default: return x.action;
+  }
+}
+function renderSettlement(settle) {
+  let h = '<div class="card"><h2>全程結算</h2>' +
+    '<p class="muted small">只算已完成（金額對上）的支出，未完成的不混進來。</p>' +
+    '<table><tr><th>姓名</th><th>應付</th><th>已墊付</th><th>差額</th></tr>' +
+    settle.per.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + money(p.due) + '</td><td>' +
+      money(p.paid) + '</td><td>' + (p.balance > 0 ? '應收 ' + money(p.balance)
+        : p.balance < 0 ? '應付 ' + money(-p.balance) : '已結清') + '</td></tr>').join('') +
+    '</table><h3>最後這樣結清</h3>';
+  h += settle.transfers.length
+    ? settle.transfers.map(t => '<div class="expense"><div class="top"><div>' +
+        esc(t.from) + ' → ' + esc(t.to) + '</div><div class="amt">' + money(t.amount) + '</div></div></div>').join('')
+    : '<p class="muted">不用再轉帳，已結清。</p>';
+  if (settle.incomplete.length) {
+    h += '<h3>尚未完成（未列入結算）</h3>' + settle.incomplete.map(x =>
+      '<div class="expense"><div class="top" data-act="goto-expense" data-id="' + x.expense.id + '">' +
+      '<div>' + esc(x.expense.date) + ' ' + esc(x.expense.title) +
+      '<span class="pill ' + (x.status.state === 'mismatch' ? 'bad' : 'warn') + '">' + x.status.label + '</span></div>' +
+      '<div class="amt">' + money(x.expense.total) + '</div></div></div>').join('');
+  }
+  h += '<p><button class="primary big" data-act="copy-settlement">複製結算明細貼到 LINE</button></p></div>';
+  return h;
+}
+function renderMembers() {
+  let h = '<div class="card"><h2>成員</h2>' +
+    members().map(m => '<div class="expense"><div class="top"><div><span class="title">' +
+      esc(m.name) + '</span>' + (m.id === myId() ? '<span class="pill">你</span>' : '') +
+      (m.active ? '' : '<span class="pill grey">已停用</span>') + '</div>' +
+      (isAdmin() ? '<div class="row shrink" style="gap:6px">' +
+        '<button data-act="regen-member" data-id="' + m.id + '">產生新連結</button>' +
+        (m.active ? '<button class="danger" data-act="deactivate-member" data-id="' + m.id + '">停用</button>' : '') +
+        '</div>' : '') + '</div></div>').join('') + '</div>';
+  if (S.newLink) {
+    h += '<div class="card"><h2>' + esc(S.newLink.name) + ' 的專屬連結</h2>' +
+      '<p class="muted small">只顯示這一次，請馬上複製傳給他。產生新連結後，舊連結立刻失效。</p>' +
+      '<div class="linkbox" id="newLinkBox">' + esc(S.newLink.url) + '</div>' +
+      '<p><button class="primary big" data-act="copy-link">複製連結</button></p></div>';
+  }
+  if (isAdmin()) {
+    h += '<div class="card"><h2>加入成員</h2><label>名字</label>' +
+      '<input id="newMemberName" placeholder="例如：小明">' +
+      '<p><button class="primary big" data-act="add-member">加入並產生專屬連結</button></p></div>' +
+      '<div class="card"><h2>旅程管理</h2>' +
+      '<label>旅程名稱</label><input id="tripName" value="' + esc(S.data.trip.name) + '">' +
+      '<div class="row"><div><label>開始日期</label><input id="tripStart" type="date" value="' + esc(S.data.trip.start_date || '') + '"></div>' +
+      '<div><label>結束日期</label><input id="tripEnd" type="date" value="' + esc(S.data.trip.end_date || '') + '"></div></div>' +
+      '<p><button data-act="save-trip">儲存名稱與日期</button></p>' +
+      '<div class="row"><button data-act="toggle-lock">' + (locked() ? '解除鎖定' : '鎖定結算') + '</button>' +
+      '<button data-act="toggle-archive">' + (S.data.trip.archived ? '取消封存' : '封存旅程') + '</button></div>' +
+      '<p><button class="danger" data-act="delete-trip">刪除整趟旅程</button></p></div>';
+  } else {
+    h += '<div class="card"><p class="muted">你的專屬連結就是你的身分，不要傳給別人。每個人只能填自己的金額。</p></div>';
+  }
+  return h;
+}
+
+/* ===== expense form ===== */
+function openForm(expense, presetDate, presetStop) {
+  const me = myId();
+  const parts = expense ? partsOf(expense.id) : [];
+  S.form = {
+    expenseId: expense ? expense.id : null,
+    title: expense ? expense.title : '',
+    category: expense ? expense.category : '餐飲',
+    total: expense ? expense.total : '',
+    date: expense ? expense.date : (presetDate || todayStr()),
+    time: expense ? (expense.time || '').slice(0,5) : nowTime(),
+    stopName: expense ? (((S.data.stops || []).find(s => s.id === expense.stop_id) || {}).name || '')
+      : (presetStop || ''),
+    payerId: expense ? expense.payer_id : (me || (members()[0] || {}).id),
+    mode: expense ? expense.mode : 'individual',
+    shared: expense && expense.shared_amount != null ? expense.shared_amount : '',
+    remainderId: expense ? expense.remainder_member_id : null,
+    participantIds: expense ? parts.map(p => p.member_id)
+      : members().filter(m => m.active).map(m => m.id),
+    myAmount: '', myExtra: '',
+    noReceipt: expense ? expense.no_receipt : false,
+    note: expense ? expense.note : '',
+    queued: [], ocrDraft: null, ocrBusy: false
+  };
+  const mine = parts.find(p => p.member_id === me);
+  if (mine) {
+    S.form.myAmount = mine.amount == null ? '' : mine.amount;
+    S.form.myExtra = mine.extra_amount == null ? '' : mine.extra_amount;
+  }
+  renderForm();
+}
+function collectForm() {
+  const f = S.form; if (!f) return;
+  const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  f.title = v('fTitle'); f.category = v('fCategory'); f.total = v('fTotal');
+  f.date = v('fDate'); f.time = v('fTime'); f.stopName = v('fStop');
+  f.payerId = v('fPayer'); f.shared = v('fShared');
+  f.remainderId = v('fRemainder') || null;
+  f.myAmount = v('fMyAmount'); f.myExtra = v('fMyExtra'); f.note = v('fNote');
+  const nr = document.getElementById('fNoReceipt');
+  if (nr) f.noReceipt = nr.checked;
+  f.participantIds = [...document.querySelectorAll('[data-participant]:checked')]
+    .map(el => el.getAttribute('data-participant'));
+}
+function renderForm() {
+  const f = S.form, me = myId();
+  const partMembers = members().filter(m => f.participantIds.includes(m.id));
+  let h = '<div class="card"><h2>' + (f.expenseId ? '修改支出' : '新增支出') + '</h2>' +
+    '<p class="muted small">' + (isAdmin() ? '管理者建立' : '由 ' + esc(memberName(me)) + ' 建立') +
+    '，誰先墊付可以另外選。</p>';
+  if (!f.expenseId) {
+    h += '<label class="check" style="justify-content:center">拍收據自動辨識，或從相簿選' +
+      '<input type="file" accept="image/*" class="hidden" id="fReceiptInput"></label>' +
+      '<p class="muted small">辨識只帶出店名、日期、總金額草稿，請確認後再儲存。沒有收據也可以手動建立。</p>';
+  }
+  if (f.ocrBusy) h += '<div class="banner warn">收據辨識中…也可以先手動填，不用等。</div>';
+  if (f.ocrDraft) {
+    const d = f.ocrDraft;
+    h += '<div class="banner ok">辨識結果請確認：' +
+      esc(d.shop || '（店名看不出來）') + ' · ' + esc(d.date || '日期看不出來') + ' · ' +
+      (d.total != null ? money(d.total) : '總金額看不出來') +
+      '<p><button class="primary" data-act="apply-ocr">套用辨識結果</button> ' +
+      '<button data-act="dismiss-ocr">不用，我自己填</button></p></div>';
+  }
+  if (f.queued.length) {
+    h += '<div class="thumbs">' + f.queued.map((q, i) =>
+      '<figure><img src="' + q.dataUrl + '" alt="待上傳收據"><figcaption>收據 ' + (i+1) +
+      ' · <a href="#" data-act="remove-queued" data-id="' + i + '">移除</a></figcaption></figure>').join('') + '</div>';
+  }
+  h += '<label>項目</label><input id="fTitle" value="' + esc(f.title) + '" placeholder="例如：晚餐海鮮餐廳">' +
+    '<div class="row"><div><label>總金額（元）</label><input id="fTotal" type="number" inputmode="numeric" min="0" value="' + esc(f.total) + '"></div>' +
+    '<div><label>類別</label><select id="fCategory">' +
+    CATEGORIES.map(c => '<option' + (c === f.category ? ' selected' : '') + '>' + c + '</option>').join('') +
+    '</select></div></div>' +
+    '<div class="row"><div><label>日期</label><input id="fDate" type="date" value="' + esc(f.date) + '"></div>' +
+    '<div><label>時間</label><input id="fTime" type="time" value="' + esc(f.time) + '"></div></div>' +
+    '<label>行程地點（同一天好幾個點分開算）</label><input id="fStop" value="' + esc(f.stopName) +
+    '" placeholder="例如：午餐火鍋店、景點門口" list="stopList"><datalist id="stopList">' +
+    (S.data.stops || []).map(s => '<option value="' + esc(s.name) + '">').join('') + '</datalist>' +
+    '<label>誰先墊付</label><select id="fPayer">' +
+    members().map(m => '<option value="' + m.id + '"' + (m.id === f.payerId ? ' selected' : '') + '>' +
+      esc(m.name) + (m.id === me ? '（我）' : '') + '</option>').join('') + '</select>' +
+    '<label>這筆怎麼分？</label><div class="seg">' +
+    [['individual','各自負擔','每人填自己的'],['equal','平分','自動分'],['mixed','混合','公共平分＋加購']]
+      .map(([k,label,sub]) => '<button data-act="form-mode" data-id="' + k + '" class="' +
+        (f.mode === k ? 'on' : '') + '">' + label + '<small>' + sub + '</small></button>').join('') + '</div>';
+  if (f.mode === 'mixed') {
+    h += '<label>公共金額（平分的部分）</label><input id="fShared" type="number" inputmode="numeric" min="0" value="' +
+      esc(f.shared) + '" placeholder="例如：火鍋 2000，飲料各自加購">';
+  }
+  h += '<label>誰有參與？</label>' + members().map(m =>
+    '<label class="check"><input type="checkbox" data-participant="' + m.id + '"' +
+    (f.participantIds.includes(m.id) ? ' checked' : '') + '>' + esc(m.name) +
+    (m.active ? '' : '（已停用）') + '</label>').join('');
+  if (f.mode !== 'individual') {
+    h += '<label>平分餘數（除不盡的幾元）由誰吸收？</label><select id="fRemainder">' +
+      '<option value="">預設：墊付者（有參與時）</option>' +
+      partMembers.map(m => '<option value="' + m.id + '"' +
+        (m.id === f.remainderId ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('') + '</select>';
+  }
+  if (!isAdmin() && f.mode === 'individual') {
+    h += '<label>我這一筆要付多少？（可晚點再填）</label>' +
+      '<input id="fMyAmount" type="number" inputmode="numeric" min="0" value="' + esc(f.myAmount) + '">';
+  }
+  if (!isAdmin() && f.mode === 'mixed') {
+    h += '<label>我加購多少？（沒有加購填 0，可晚點再填）</label>' +
+      '<input id="fMyExtra" type="number" inputmode="numeric" min="0" value="' + esc(f.myExtra) + '">';
+  }
+  h += '<label class="check"><input type="checkbox" id="fNoReceipt"' + (f.noReceipt ? ' checked' : '') +
+    '>沒有收據（備註必填）</label>' +
+    '<label>備註</label><textarea id="fNote" rows="2" placeholder="例如：夜市現金無收據">' + esc(f.note) + '</textarea>' +
+    '<p><button class="primary big" data-act="submit-expense">' +
+    (f.expenseId ? '儲存修改' : '建立這筆，大家同步填寫') + '</button></p>' +
+    '<p><button class="big" data-act="cancel-form">取消</button></p></div>';
+  $('#app').innerHTML = h;
+}
+async function submitExpense() {
+  collectForm();
+  const f = S.form;
+  const total = parseInt(f.total, 10);
+  if (!f.title.trim()) return alert('請填項目');
+  if (isNaN(total) || total < 0) return alert('請填正確的總金額');
+  if (!f.participantIds.length) return alert('至少選一位參與者');
+  if (f.noReceipt && !f.note.trim()) return alert('沒有收據時，備註必填（例如：夜市現金）');
+  if (f.mode === 'mixed') {
+    const shared = parseInt(f.shared, 10);
+    if (isNaN(shared) || shared < 0 || shared > total)
+      return alert('公共金額要填 0 到總金額之間');
+  }
+  const payload = {
+    title: f.title.trim(), category: f.category, total, date: f.date, time: f.time || null,
+    stop_name: f.stopName.trim() || null, payer_id: f.payerId, mode: f.mode,
+    shared_amount: f.mode === 'mixed' ? parseInt(f.shared, 10) : null,
+    remainder_member_id: f.remainderId || null,
+    participant_ids: f.participantIds, no_receipt: f.noReceipt, note: f.note.trim(),
+    my_amount: f.myAmount === '' ? null : parseInt(f.myAmount, 10),
+    my_extra: f.myExtra === '' ? null : parseInt(f.myExtra, 10)
+  };
+  S.busy = true;
+  try {
+    let expenseId = f.expenseId;
+    if (expenseId) {
+      await rpc('trip_update_expense', {p_token: TOKEN, p_expense_id: expenseId, p_payload: payload});
+    } else {
+      const r = await rpc('trip_create_expense', {p_token: TOKEN, p_trip_id: S.tripId, p_payload: payload});
+      expenseId = r.id;
+      for (const q of f.queued) {
+        await rpc('trip_add_receipt', {p_token: TOKEN, p_expense_id: expenseId, p_payload: {
+          mime:'image/jpeg', data_base64:q.base64, width:q.width, height:q.height, size_bytes:q.size}});
+      }
+    }
+    S.form = null; S.openExpense = expenseId;
+    await loadTrip();
+  } catch (e) { alert(e.message); }
+  S.busy = false;
+}
+
+/* ===== receipts: compress + OCR ===== */
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      let q = 0.82, dataUrl = canvas.toDataURL('image/jpeg', q);
+      while (dataUrl.length > 1150000 && q > 0.4) {
+        q -= 0.12; dataUrl = canvas.toDataURL('image/jpeg', q);
+      }
+      resolve({dataUrl, base64: dataUrl.split(',')[1], width:w, height:h,
+        size: Math.round(dataUrl.length * 3 / 4)});
+    };
+    img.onerror = () => { URL.revokeObjectURL(url);
+      reject(new Error('這張照片讀不出來（可能是 HEIC 格式）。請先截圖或轉成 JPG 再上傳。')); };
+    img.src = url;
+  });
+}
+let tesseractLoading = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (!tesseractLoading) {
+    tesseractLoading = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
+      s.onload = () => resolve(window.Tesseract);
+      s.onerror = () => reject(new Error('ocr cdn blocked'));
+      document.head.appendChild(s);
+    });
+  }
+  return tesseractLoading;
+}
+async function ocrReceipt(dataUrl) {
+  const T = await loadTesseract();
+  const worker = await T.createWorker('chi_tra+eng');
+  try {
+    const {data} = await worker.recognize(dataUrl);
+    return parseReceiptText(data.text || '');
+  } finally { await worker.terminate(); }
+}
+async function hydrateThumbs() {
+  const imgs = document.querySelectorAll('img[data-receipt]');
+  for (const img of imgs) {
+    const id = img.getAttribute('data-receipt');
+    if (S.receiptCache[id]) { img.src = S.receiptCache[id]; continue; }
+    try {
+      const r = await rpc('trip_get_receipt', {p_token: TOKEN, p_receipt_id: id});
+      S.receiptCache[id] = 'data:' + r.mime + ';base64,' + r.data_base64;
+      img.src = S.receiptCache[id];
+    } catch (e) { img.alt = '收據載入失敗'; }
+  }
+}
+async function genTokenAndHash() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  const token = btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,'0')).join('');
+  return {token, hash, url: location.origin + location.pathname + '?t=' + token};
+}
+async function copyText(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); alert(okMsg); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); alert(okMsg);
+  }
+}
+
+/* ===== actions ===== */
+document.addEventListener('click', async ev => {
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
+  try {
+    if (act === 'paste-token') {
+      const v = $('#pasteLink').value.trim();
+      const m = v.match(/[?&]t=([^&\s]+)/);
+      const tok = m ? decodeURIComponent(m[1]) : v;
+      if (!tok) return alert('請貼上完整連結');
+      try { localStorage.setItem('tripSplitToken', tok); } catch (e) {}
+      location.href = location.pathname + '?t=' + encodeURIComponent(tok);
+    }
+    else if (act === 'create-trip') {
+      const name = $('#ntName').value.trim();
+      if (!name) return alert('請填旅程名稱');
+      const r = await rpc('trip_admin_create_trip', {p_token:TOKEN, p_name:name,
+        p_start_date: $('#ntStart').value || null, p_end_date: $('#ntEnd').value || null});
+      S.tripId = r.id; S.tab = 'members'; await loadTrip();
+    }
+    else if (act === 'open-trip') { S.tripId = id; S.tab = 'overview'; await loadTrip(); }
+    else if (act === 'back-trips') { await loadTrips(); }
+    else if (act === 'tab') { S.tab = id; renderTrip(); }
+    else if (act === 'filter') { S.filter = id; renderTrip(); }
+    else if (act === 'toggle-expense') {
+      S.openExpense = S.openExpense === id ? null : id; renderTrip();
+    }
+    else if (act === 'goto-expense') { S.tab = 'overview'; S.filter = 'all'; S.openExpense = id; renderTrip(); }
+    else if (act === 'new-expense') {
+      openForm(null, el.getAttribute('data-date') || null, null);
+    }
+    else if (act === 'edit-expense') {
+      openForm(S.data.expenses.find(e => e.id === id), null, null);
+    }
+    else if (act === 'cancel-form') { S.form = null; renderTrip(); }
+    else if (act === 'form-mode') { collectForm(); S.form.mode = id; renderForm(); }
+    else if (act === 'submit-expense') { await submitExpense(); }
+    else if (act === 'apply-ocr') {
+      collectForm();
+      const d = S.form.ocrDraft;
+      if (d.shop && !S.form.title) S.form.title = d.shop;
+      if (d.date) S.form.date = d.date;
+      if (d.total != null) S.form.total = d.total;
+      S.form.ocrDraft = null; renderForm();
+    }
+    else if (act === 'dismiss-ocr') { collectForm(); S.form.ocrDraft = null; renderForm(); }
+    else if (act === 'remove-queued') {
+      ev.preventDefault(); collectForm();
+      S.form.queued.splice(parseInt(id, 10), 1); renderForm();
+    }
+    else if (act === 'save-my-amount') {
+      const v = parseInt(document.getElementById('myAmt-' + id).value, 10);
+      if (isNaN(v) || v < 0) return alert('請輸入正確金額（沒有也要填 0）');
+      await rpc('trip_update_my_amount', {p_token:TOKEN, p_expense_id:id, p_value:v});
+      await loadTrip();
+    }
+    else if (act === 'delete-expense') {
+      if (!confirm('確定刪除這筆支出？')) return;
+      await rpc('trip_delete_expense', {p_token:TOKEN, p_expense_id:id});
+      S.openExpense = null; await loadTrip();
+    }
+    else if (act === 'resolve') {
+      const memberId = document.getElementById('resolveMember-' + id).value;
+      const note = document.getElementById('resolveNote-' + id).value.trim();
+      if (!note) return alert('處理備註必填，大家才看得懂');
+      await rpc('trip_resolve_difference', {p_token:TOKEN, p_expense_id:id,
+        p_member_id:memberId, p_note:note});
+      await loadTrip();
+    }
+    else if (act === 'view-receipt') {
+      let src = S.receiptCache[id];
+      if (!src) {
+        const r = await rpc('trip_get_receipt', {p_token:TOKEN, p_receipt_id:id});
+        src = 'data:' + r.mime + ';base64,' + r.data_base64;
+        S.receiptCache[id] = src;
+      }
+      $('#modalRoot').innerHTML = '<div class="modal" data-act="close-modal"><img src="' + src + '" alt="收據放大"></div>';
+    }
+    else if (act === 'close-modal') { $('#modalRoot').innerHTML = ''; }
+    else if (act === 'delete-receipt') {
+      ev.preventDefault();
+      if (!confirm('確定刪除這張收據照片？')) return;
+      await rpc('trip_delete_receipt', {p_token:TOKEN, p_receipt_id:id});
+      delete S.receiptCache[id];
+      await loadTrip();
+    }
+    else if (act === 'copy-settlement') {
+      const settle = computeSettlement(members(), S.data.expenses, S.data.participants);
+      await copyText(buildCopyText(S.data.trip.name, settle), '結算明細已複製，貼到 LINE 即可');
+    }
+    else if (act === 'add-member') {
+      const name = $('#newMemberName').value.trim();
+      if (!name) return alert('請填成員名字');
+      const g = await genTokenAndHash();
+      await rpc('trip_admin_add_member', {p_token:TOKEN, p_trip_id:S.tripId,
+        p_name:name, p_token_hash:g.hash});
+      S.newLink = {name, url:g.url};
+      await loadTrip();
+    }
+    else if (act === 'regen-member') {
+      const m = members().find(x => x.id === id);
+      if (!confirm('產生新連結後，' + m.name + ' 的舊連結立刻失效。確定？')) return;
+      const g = await genTokenAndHash();
+      await rpc('trip_admin_regenerate_member', {p_token:TOKEN, p_member_id:id, p_token_hash:g.hash});
+      S.newLink = {name:m.name, url:g.url};
+      await loadTrip();
+    }
+    else if (act === 'deactivate-member') {
+      const m = members().find(x => x.id === id);
+      if (!confirm('停用後 ' + m.name + ' 的連結就不能用了。確定？')) return;
+      await rpc('trip_admin_deactivate_member', {p_token:TOKEN, p_member_id:id});
+      await loadTrip();
+    }
+    else if (act === 'copy-link') {
+      await copyText(S.newLink.url, '連結已複製，傳給對方即可');
+    }
+    else if (act === 'save-trip') {
+      await rpc('trip_admin_update_trip', {p_token:TOKEN, p_trip_id:S.tripId, p_patch:{
+        name: $('#tripName').value.trim(),
+        start_date: $('#tripStart').value || null, end_date: $('#tripEnd').value || null}});
+      await loadTrip();
+    }
+    else if (act === 'toggle-lock') {
+      if (!locked() && !confirm('鎖定後大家都不能再新增或修改支出。確定鎖定結算？')) return;
+      await rpc('trip_admin_update_trip', {p_token:TOKEN, p_trip_id:S.tripId,
+        p_patch:{locked: !locked()}});
+      await loadTrip();
+    }
+    else if (act === 'toggle-archive') {
+      await rpc('trip_admin_update_trip', {p_token:TOKEN, p_trip_id:S.tripId,
+        p_patch:{archived: !S.data.trip.archived}});
+      await loadTrip();
+    }
+    else if (act === 'delete-trip') {
+      if (!confirm('確定刪除整趟旅程？所有支出、收據、成員連結都會消失，不能復原。')) return;
+      if (!confirm('再確認一次：真的要刪除「' + S.data.trip.name + '」？')) return;
+      await rpc('trip_admin_delete_trip', {p_token:TOKEN, p_trip_id:S.tripId});
+      await loadTrips();
+    }
+  } catch (e) { alert(e.message); }
+});
+document.addEventListener('change', async ev => {
+  const el = ev.target;
+  if (el.hasAttribute && el.hasAttribute('data-participant') && S.form) {
+    collectForm(); renderForm(); return;
+  }
+  if (el.id === 'fReceiptInput' && el.files && el.files[0]) {
+    collectForm();
+    try {
+      const img = await compressImage(el.files[0]);
+      if (S.form.queued.length >= 6) return alert('一筆最多存 6 張收據照片');
+      S.form.queued.push(img);
+      S.form.ocrBusy = true; renderForm();
+      try {
+        const draft = await ocrReceipt(img.dataUrl);
+        collectForm();
+        S.form.ocrDraft = draft;
+      } catch (e) { collectForm(); /* OCR 失敗不擋手動填寫 */ }
+      S.form.ocrBusy = false; renderForm();
+    } catch (e) { alert(e.message); }
+    return;
+  }
+  const expenseId = el.getAttribute && el.getAttribute('data-receipt-input');
+  if (expenseId && el.files && el.files[0]) {
+    try {
+      const img = await compressImage(el.files[0]);
+      await rpc('trip_add_receipt', {p_token:TOKEN, p_expense_id:expenseId, p_payload:{
+        mime:'image/jpeg', data_base64:img.base64, width:img.width, height:img.height,
+        size_bytes:img.size}});
+      await loadTrip();
+    } catch (e) { alert(e.message); }
+  }
+});
+boot().catch(e => {
+  $('#app').innerHTML = '<div class="card"><div class="banner bad">' + esc(e.message) +
+    '</div><p class="muted">請檢查網路後重新開啟連結。</p></div>';
+});
+</script>
+</body>
+</html>

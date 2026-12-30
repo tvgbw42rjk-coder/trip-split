@@ -1,0 +1,72 @@
+# 好友出遊分帳 trip-split 部署步驟
+
+尚未部署。以下步驟由部署者依序執行，做完每一步先驗證再下一步。
+**不要把 `ADMIN_LINK.txt` 上傳 GitHub 或傳給任何人**（已列入 `.gitignore`，上傳前再確認一次）。
+
+## 架構
+
+- 前端：`index.html` 單檔（手機優先、大字大按鈕、左上角版本徽章 `v1.0 · 2026-12-30`），放 GitHub Pages。
+- 後端：既有 Supabase 專案新增 `trip_*` 資料表 + RPC（`setup.sql`），不動任何既有資料表。
+  - 資料表 RLS 開啟、無 anon policy、無 table grant；只能透過 SECURITY DEFINER RPC 存取。
+  - 身分：每人一條專屬連結，資料庫只存 token 的 SHA-256 雜湊，明碼不入庫。
+  - 前端內的 Supabase publishable key 是公開金鑰，本身不能讀寫資料表。
+- 收據照片：手機端壓縮（長邊 ≤1600px JPEG）後以 base64 存 `trip_receipts`，清單只回傳 metadata，點圖才取原圖。
+- 同步：每 5 秒輪詢 + 回到前景時更新，右上角顯示同步時間；每人只能改自己的金額欄位，不會互相覆蓋。
+
+## 部署步驟
+
+### 1. Supabase 建表與 RPC
+
+1. 開 Supabase Dashboard → 既有專案（與施工拍照同一個）→ SQL Editor → New query。
+2. 貼上 `setup.sql` 全文，按 Run。腳本可重複執行（idempotent），只建立 `trip_*` 物件。
+3. 驗證：Table Editor 出現 `trip_admin / trips / trip_members / trip_stops / trip_expenses / trip_participants / trip_receipts / trip_history` 共 8 張表；`trip_admin` 有 1 列（只有雜湊）。
+4. 若 Run 出錯，截圖錯誤訊息回報，不要改既有資料表。
+
+### 2. GitHub Pages
+
+1. 新建 repo `trip-split`（帳號 `tvgbw42rjk-coder`）。
+2. 上傳：`index.html`、`.gitignore`、`README-部署步驟.md`、`tests/`、`package.json`。
+   `setup.sql` 只含管理者 token 雜湊，可上傳也可只留本機；`ADMIN_LINK.txt` 絕對不要上傳。
+3. 上傳前 `git status` 確認清單裡沒有 `ADMIN_LINK.txt`。
+4. repo Settings → Pages → Source 選 `main` 分支根目錄，儲存。
+5. 等 Pages 建置完成，開 `https://tvgbw42rjk-coder.github.io/trip-split/`，
+   應看到「需要專屬連結」畫面與版本徽章 `v1.0 · 2026-12-30`。
+
+### 3. 管理者第一次使用
+
+1. 開本機 `~/workspace/trip-split/ADMIN_LINK.txt` 裡的管理連結（只給 Max 本人）。
+2. 建立旅程（名稱、日期）→ 自動進「成員」頁。
+3. 逐一加入好友名字，每加入一位就產生一條專屬連結，馬上複製傳給本人（只顯示一次；
+   遺失就按「產生新連結」，舊連結立刻失效）。
+4. 建議先建一趟「測試」旅程，自己加兩個成員，用兩支手機（或無痕視窗）各開一條連結，
+   同時填同一筆各自金額，確認同步、收據上傳、結算正確，再刪掉測試旅程。
+
+### 4. 上線後驗證清單
+
+- [ ] 管理連結能開、能建旅程/加成員；成員連結只能進自己的旅程。
+- [ ] 成員連結在 LINE 內建瀏覽器點開正常，關掉重開仍記得身分（localStorage）。
+- [ ] 三種模式各建一筆：平分（含餘數吸收者顯示）、各自負擔、混合。
+- [ ] 金額對不上時顯示差額、未列入結算；管理者處理差額要填備註。
+- [ ] 拍收據：辨識草稿出現（店名/日期/總金額）、可修正、照片存得進去、點圖放大。
+- [ ] 無收據建立：沒寫備註會被擋；清單標示「未附收據」。
+- [ ] 鎖定結算後成員不能再改；管理者可解除。
+- [ ] 複製結算明細貼到 LINE，內容沒有任何連結/token。
+
+## 測試（本機）
+
+```bash
+cd ~/workspace/trip-split
+node --test tests/unit.test.js   # 純邏輯 + OCR 解析 + SQL 靜態檢查
+node --test tests/ui.test.js     # jsdom UI 流程（stub RPC）；需 jsdom（npm install 或 NODE_PATH）
+```
+
+## 注意事項
+
+- 收據 OCR 用 Tesseract.js（CDN 釘版 5.1.0，chi_tra+eng），只在選照片時載入；
+  辨識結果是草稿，一定要人工確認；CDN 被擋或辨識失敗不影響手動填寫與存照片。
+- HEIC 照片若手機瀏覽器解不出來，會提示先截圖或轉 JPG。
+- 沒網路時不能送出（會跳錯誤），等有網路再填，帳才不會亂。
+- 要換管理者 token：產生新 token，更新 `trip_admin.token_hash` 為其 SHA-256，並更新
+  `ADMIN_LINK.txt`；舊管理連結立刻失效。
+- 完全移除（慎用，會刪掉所有分帳資料）：在 SQL Editor 依序 drop `trip_*` 函式與資料表，
+  不要動其他專案的表。
