@@ -587,12 +587,12 @@ create or replace function public.trip_update_my_amount(p_token text, p_expense_
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_auth jsonb; v_e record; v_me uuid; v_old int;
 begin
-  v_auth := public.trip__auth(p_token);
-  if v_auth->>'role' <> 'member' then raise exception 'member only'; end if;
-  v_me := (v_auth->>'member_id')::uuid;
   select * into v_e from public.trip_expenses where id = p_expense_id and not deleted;
   if not found then raise exception 'expense not found'; end if;
-  if v_e.trip_id <> (v_auth->>'trip_id')::uuid then raise exception 'unauthorized'; end if;
+  -- member fills own amount; admin fills his own via his admin member row
+  v_auth := public.trip__require_trip(p_token, v_e.trip_id);
+  v_me := nullif(v_auth->>'member_id','')::uuid;
+  if v_me is null then raise exception 'member only'; end if;
   perform public.trip__check_unlocked(v_e.trip_id);
   if p_value is null or p_value not between 0 and 10000000 then raise exception 'invalid amount'; end if;
   if v_e.mode = 'equal' then raise exception 'equal mode has no manual amount'; end if;
