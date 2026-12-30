@@ -152,7 +152,7 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
   assert.match(sql, /insert into public\.trip_admin \(id, token_hash\) values \(1, '[0-9a-f]{64}'\)/);
   for (const fn of ['trip_whoami','trip_admin_list_trips','trip_admin_create_trip',
     'trip_admin_update_trip','trip_admin_delete_trip','trip_admin_add_member',
-    'trip_admin_regenerate_member','trip_admin_deactivate_member','trip_get_trip',
+    'trip_admin_regenerate_member','trip_admin_deactivate_member','trip_admin_add_self','trip_get_trip',
     'trip_create_expense','trip_update_expense','trip_delete_expense',
     'trip_update_my_amount','trip_add_receipt','trip_get_receipt',
     'trip_delete_receipt','trip_resolve_difference']) {
@@ -171,7 +171,7 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.2 · 2026-12-30/);
+  assert.match(html, /v1\.3 · 2026-12-30/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
@@ -179,6 +179,7 @@ test('index.html: version badge, no service key, token cleaned from URL', () => 
   assert.match(html, /class="bottombar/); // 下欄只留綠色新增按鈕
   assert.match(html, /class="tabs"/); // 總覽/結算/成員在上方切換
   assert.match(html, /toggle-new-trip/); // 建立新旅程收進綠色按鈕
+  assert.match(html, /add-self/); // 管理者自動是成員，不用另外填自己
   assert.ok(fs.existsSync(path.join(root, '.gitignore')));
   assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /ADMIN_LINK\.txt/);
 });
