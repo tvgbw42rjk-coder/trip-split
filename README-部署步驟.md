@@ -1,11 +1,11 @@
 # 好友出遊分帳 trip-split 部署步驟
 
-尚未部署。以下步驟由部署者依序執行，做完每一步先驗證再下一步。
+已部署上線（2026-12-30）：https://tvgbw42rjk-coder.github.io/trip-split/ ，後端 setup.sql 已在既有 Supabase 專案執行，live API 測試全過、測試旅程已刪除。以下步驟為重建/維護參考。
 **不要把 `ADMIN_LINK.txt` 上傳 GitHub 或傳給任何人**（已列入 `.gitignore`，上傳前再確認一次）。
 
 ## 架構
 
-- 前端：`index.html` 單檔（手機優先、大字大按鈕、左上角版本徽章 `v1.0 · 2026-12-30`），放 GitHub Pages。
+- 前端：`index.html` 單檔（手機優先、大字大按鈕、左上角版本徽章 `v1.1 · 2026-12-30`），放 GitHub Pages。
 - 後端：既有 Supabase 專案新增 `trip_*` 資料表 + RPC（`setup.sql`），不動任何既有資料表。
   - 資料表 RLS 開啟、無 anon policy、無 table grant；只能透過 SECURITY DEFINER RPC 存取。
   - 身分：每人一條專屬連結，資料庫只存 token 的 SHA-256 雜湊，明碼不入庫。
@@ -30,7 +30,7 @@
 3. 上傳前 `git status` 確認清單裡沒有 `ADMIN_LINK.txt`。
 4. repo Settings → Pages → Source 選 `main` 分支根目錄，儲存。
 5. 等 Pages 建置完成，開 `https://tvgbw42rjk-coder.github.io/trip-split/`，
-   應看到「需要專屬連結」畫面與版本徽章 `v1.0 · 2026-12-30`。
+   應看到「需要專屬連結」畫面與版本徽章 `v1.1 · 2026-12-30`。
 
 ### 3. 管理者第一次使用
 
