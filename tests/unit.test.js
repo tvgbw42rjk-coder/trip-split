@@ -176,7 +176,7 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.23 · 2026-12-31/);
+  assert.match(html, /v1\.24 · 2026-12-31/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
@@ -189,7 +189,7 @@ test('index.html: version badge, no service key, token cleaned from URL', () => 
   assert.match(html, /S\.tab === 'overview'\) h \+= '<div class="bottombar/); // 新增支出只在總覽頁
   assert.doesNotMatch(html, /在這天新增支出/); // 不跟下欄新增重複
   assert.match(html, /給他專屬連結/);
-  assert.match(html, /填寫金額/); assert.doesNotMatch(html, /待我填寫/); assert.match(html, /自己輸入負擔金額/); assert.match(html, /card pending/); assert.match(html, /加入桌面/); assert.match(html, /beforeinstallprompt/); assert.match(html, /x-safari-https/); assert.match(html, /intent:\/\//); assert.match(html, /browserGate/); assert.match(html, /manifest\.json/); assert.doesNotMatch(html, /我沒參與/); assert.doesNotMatch(html, /你負擔多少/); assert.doesNotMatch(html, /填完就消失/); assert.doesNotMatch(html, /平分我那份/);
+  assert.match(html, /填寫金額/); assert.doesNotMatch(html, /待我填寫/); assert.match(html, /自己輸入負擔金額/); assert.match(html, /card pending/); assert.match(html, /加入桌面/); assert.match(html, /data-ocr-item/); assert.ok(T.parseOcrItems('牛肉麵 180\n滷蛋 20\n合計 200').length === 2); assert.match(html, /beforeinstallprompt/); assert.match(html, /x-safari-https/); assert.match(html, /intent:\/\//); assert.match(html, /browserGate/); assert.match(html, /manifest\.json/); assert.doesNotMatch(html, /我沒參與/); assert.doesNotMatch(html, /你負擔多少/); assert.doesNotMatch(html, /填完就消失/); assert.doesNotMatch(html, /平分我那份/);
   assert.doesNotMatch(html, /複製提醒文字/); assert.doesNotMatch(html, /<label>項目<\/label>/); assert.doesNotMatch(html, /fDate/); assert.doesNotMatch(html, /筆還沒完成/); assert.match(html, /<label>地點<\/label>/); assert.match(html, /tripDateDefault/); assert.doesNotMatch(html, /fCategory/); assert.doesNotMatch(html, /<label>類別<\/label>/); assert.doesNotMatch(html, /fRemainder/); assert.doesNotMatch(html, /settlement:結算/); assert.doesNotMatch(html, /manage:管理/); assert.doesNotMatch(html, /data-act="filter"/); assert.match(html, /我的收款資訊/);
   assert.match(html, /mode: expense \? expense\.mode : 'equal'/); assert.match(html, /停用此成員/); assert.doesNotMatch(html, />產生新連結</);
   assert.ok(fs.existsSync(path.join(root, '.gitignore')));
