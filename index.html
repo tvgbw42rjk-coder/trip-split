@@ -148,7 +148,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.39 · 2026-12-31</span>
+  <span class="badge">v1.40 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -312,9 +312,90 @@ function parseOcrItems(norm) {
   }
   return items;
 }
+
+/* EXIF GPS from the ORIGINAL photo bytes (read before compression strips it).
+   JPEG APP1/Exif and plain TIFF; returns {lat,lng} or null. Never guesses. */
+function parseExifGps(input) {
+  try {
+    const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let tiff = -1;
+    if (bytes.length >= 4 && view.getUint16(0) === 0xFFD8) { // JPEG
+      let off = 2;
+      while (off + 4 <= bytes.length) {
+        if (bytes[off] !== 0xFF) break;
+        const marker = bytes[off + 1];
+        if (marker === 0xDA || marker === 0xD9) break; // SOS / EOI
+        const len = view.getUint16(off + 2);
+        if (len < 2 || off + 2 + len > bytes.length + 2) break;
+        if (marker === 0xE1 && off + 10 <= bytes.length &&
+            bytes[off+4] === 0x45 && bytes[off+5] === 0x78 && bytes[off+6] === 0x69 &&
+            bytes[off+7] === 0x66 && bytes[off+8] === 0 && bytes[off+9] === 0) {
+          tiff = off + 10; break;
+        }
+        off += 2 + len;
+      }
+    } else if (bytes.length >= 8 &&
+        ((bytes[0]===0x49&&bytes[1]===0x49)||(bytes[0]===0x4D&&bytes[1]===0x4D))) {
+      tiff = 0;
+    }
+    if (tiff < 0 || tiff + 8 > bytes.length) return null;
+    const little = bytes[tiff] === 0x49 && bytes[tiff+1] === 0x49;
+    if (!little && !(bytes[tiff] === 0x4D && bytes[tiff+1] === 0x4D)) return null;
+    const u16 = o => view.getUint16(tiff + o, little);
+    const u32 = o => view.getUint32(tiff + o, little);
+    if (u16(2) !== 42) return null;
+    const TYPE_SIZE = {1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8};
+    function entries(ifdOff) {
+      if (ifdOff == null || tiff + ifdOff + 2 > bytes.length) return null;
+      const count = u16(ifdOff), out = {};
+      for (let i = 0; i < count; i++) {
+        const e = ifdOff + 2 + i * 12;
+        if (tiff + e + 12 > bytes.length) return null;
+        const tag = u16(e), type = u16(e + 2), n = u32(e + 4);
+        const size = (TYPE_SIZE[type] || 1) * n;
+        out[tag] = {type, count:n, valueOff: size <= 4 ? e + 8 : u32(e + 8)};
+      }
+      return out;
+    }
+    const ifd0 = entries(u32(4));
+    if (!ifd0 || !ifd0[0x8825]) return null;
+    const gps = entries(u32(ifd0[0x8825].valueOff));
+    if (!gps || !gps[1] || !gps[2] || !gps[3] || !gps[4]) return null;
+    const ref = tag => String.fromCharCode(bytes[tiff + gps[tag].valueOff] || 0).toUpperCase();
+    function dms(tag) {
+      const base = gps[tag].valueOff, parts = [];
+      if (gps[tag].type !== 5 || gps[tag].count < 3) return null;
+      for (let i = 0; i < 3; i++) {
+        const o = base + i * 8;
+        if (tiff + o + 8 > bytes.length) return null;
+        const den = u32(o + 4);
+        if (!den) return null;
+        parts.push(u32(o) / den);
+      }
+      if (parts[1] >= 60 || parts[2] >= 60) return null;
+      return parts[0] + parts[1] / 60 + parts[2] / 3600;
+    }
+    let lat = dms(2), lng = dms(4);
+    if (lat == null || lng == null) return null;
+    if (ref(1) === 'S') lat = -lat; else if (ref(1) !== 'N') return null;
+    if (ref(3) === 'W') lng = -lng; else if (ref(3) !== 'E') return null;
+    if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180) || (lat === 0 && lng === 0)) return null;
+    return {lat, lng};
+  } catch (e) { return null; }
+}
+function gpsNavUrl(gps) {
+  if (!gps || !isFinite(gps.lat) || !isFinite(gps.lng)) return null;
+  return 'https://www.google.com/maps/dir/?api=1&destination=' +
+    gps.lat.toFixed(6) + ',' + gps.lng.toFixed(6);
+}
+function isGpsNavUrl(url) {
+  return /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=-?\d+\.\d+,-?\d+\.\d+$/.test(url || '');
+}
 if (typeof window !== 'undefined') {
   window.TripSplit = {splitEqual, participantTotal, expenseStatus, computeSettlement,
-    buildCopyText, buildReminderText, parseReceiptText, parseOcrItems, money};
+    buildCopyText, buildReminderText, parseReceiptText, parseOcrItems, money,
+    parseExifGps, gpsNavUrl, isGpsNavUrl};
 }
 </script>
 <script>
@@ -513,8 +594,8 @@ function renderTrip() {
         '<div class="sheethead"><b style="font-size:19px">' + esc((e.time||'').slice(0,5)) + ' ' + esc(e.title) + ' 明細</b>' +
         '<button class="shrink" data-act="close-detail">關閉 ✕</button></div>' +
         '<div class="muted small">總金額 ' + money(e.total) + ' · ' + esc(memberName(e.payer_id)) + ' 墊付</div>' +
-        (/^https?:\/\//.test(e.nav_place || '') ? '<p><a href="' + esc(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:#e07b24;color:#fff;border-color:#e07b24">🧭 導航</button></a></p>' : '') +
-        '<div class="row"><input id="navPlace-' + e.id + '" placeholder="貼上 Google Maps 連結（可空白）" value="' + esc(/^https?:\/\//.test(e.nav_place || '') ? e.nav_place : '') + '"><button data-act="save-nav-place" data-id="' + e.id + '">存連結</button></div>' +
+        (/^https?:\/\//.test(e.nav_place || '') ? '<p><a href="' + esc(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:#e07b24;color:#fff;border-color:#e07b24">🧭 導航' + (isGpsNavUrl(e.nav_place) ? '（照片位置）' : '') + '</button></a></p>' : '') +
+        '<div class="row"><input id="navPlace-' + e.id + '" placeholder="沒照片位置時，貼上 Google Maps 連結（可空白）" value="' + esc(/^https?:\/\//.test(e.nav_place || '') ? e.nav_place : '') + '"><button data-act="save-nav-place" data-id="' + e.id + '">存連結</button></div>' +
         renderExpenseDetail(e, parts, st) + '</div></div>';
     }
   }
@@ -858,7 +939,7 @@ function renderForm() {
   if (!f.expenseId) {
     h += '<label class="check" style="justify-content:center">拍收據／菜單自動辨識，或從相簿選' +
       '<input type="file" accept="image/*" class="hidden" id="fReceiptInput"></label>' +
-      '<p class="muted small">辨識帶出地點、總金額與品項草稿，勾自己點的加總成我負擔。沒有收據也可以手動建立。</p>';
+      '<p class="muted small">辨識帶出地點、總金額與品項草稿；照片有定位時，拍照位置會自動變成明細的導航。沒有收據也可以手動建立。</p>';
   }
   if (f.ocrBusy) h += '<div class="banner warn">收據辨識中…也可以先手動填，不用等。</div>';
   if (f.ocrDraft) {
@@ -880,7 +961,7 @@ function renderForm() {
   }
   if (f.queued.length) {
     h += '<div class="thumbs">' + f.queued.map((q, i) =>
-      '<figure><img src="' + q.dataUrl + '" alt="待上傳收據"><figcaption>收據 ' + (i+1) +
+      '<figure><img src="' + q.dataUrl + '" alt="待上傳收據"><figcaption>收據 ' + (i+1) + (q.gps ? ' · 📍照片位置' : '') +
       ' · <a href="#" data-act="remove-queued" data-id="' + i + '">移除</a></figcaption></figure>').join('') + '</div>';
   }
   const [hh, mm] = (f.time || '12:00').split(':');
@@ -962,6 +1043,9 @@ async function submitExpense() {
         await rpc('trip_add_receipt', {p_token: TOKEN, p_expense_id: expenseId, p_payload: {
           mime:'image/jpeg', data_base64:q.base64, width:q.width, height:q.height, size_bytes:q.size}});
       }
+      const gpsQ = f.queued.find(q => q.gps);
+      if (gpsQ) await rpc('trip_set_nav_place', {p_token: TOKEN, p_expense_id: expenseId,
+        p_place: gpsNavUrl(gpsQ.gps)});
     }
     S.form = null; S.openExpense = expenseId;
     await loadTrip();
@@ -969,7 +1053,13 @@ async function submitExpense() {
   S.busy = false;
 }
 
-/* ===== receipts: compress + OCR ===== */
+/* ===== receipts: EXIF GPS (before compression) + compress + OCR ===== */
+async function readExifGps(file) {
+  try {
+    const buf = await file.slice(0, 1048576).arrayBuffer();
+    return parseExifGps(buf);
+  } catch (e) { return null; }
+}
 function compressImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -1008,28 +1098,6 @@ function loadTesseract() {
   }
   return tesseractLoading;
 }
-function cropTop(dataUrl) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const h = Math.max(60, Math.round(img.naturalHeight * 0.18));
-      const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth * 2; canvas.height = h * 2;
-      const ctx = canvas.getContext('2d');
-      ctx.filter = 'grayscale(1) contrast(1.4)';
-      ctx.drawImage(img, 0, 0, img.naturalWidth, h, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL('image/jpeg', 0.9));
-    };
-    img.onerror = () => resolve(dataUrl);
-    img.src = dataUrl;
-  });
-}
-async function ocrShopName(dataUrl) {
-  const top = await cropTop(dataUrl);
-  const d = await ocrReceipt(top);
-  if (d.shop) return d.shop.replace(/[^A-Za-z0-9\u4e00-\u9fff ]/g,'').trim().slice(0,40) || null;
-  return null;
-}
 async function ocrReceipt(dataUrl) {
   const T = await loadTesseract();
   const worker = await T.createWorker('chi_tra+eng');
@@ -1037,27 +1105,6 @@ async function ocrReceipt(dataUrl) {
     const {data} = await worker.recognize(dataUrl);
     return parseReceiptText(data.text || '');
   } finally { await worker.terminate(); }
-}
-let navOcrTried = {};
-async function ensureNavPlace() {
-  const e = (S.data && S.data.expenses || []).find(x => x.id === S.modalExpense);
-  if (!e || e.nav_place || navOcrTried[e.id]) return;
-  const recs = receiptsOf(e.id);
-  if (!recs.length) return;
-  navOcrTried[e.id] = true;
-  try {
-    let dataUrl = S.receiptCache[recs[0].id];
-    if (!dataUrl) {
-      const r = await rpc('trip_get_receipt', {p_token: TOKEN, p_receipt_id: recs[0].id});
-      dataUrl = 'data:' + r.mime + ';base64,' + r.data_base64;
-      S.receiptCache[recs[0].id] = dataUrl;
-    }
-    const shop = await ocrShopName(dataUrl);
-    if (shop && shop !== e.nav_place) {
-      await rpc('trip_set_nav_place', {p_token: TOKEN, p_expense_id: e.id, p_place: shop});
-      await loadTrip();
-    }
-  } catch (err) { /* 辨識不到就不顯示導航 */ }
 }
 async function hydrateThumbs() {
   const imgs = document.querySelectorAll('img[data-receipt]');
@@ -1309,7 +1356,9 @@ document.addEventListener('change', async ev => {
   if (el.id === 'fReceiptInput' && el.files && el.files[0]) {
     collectForm();
     try {
+      const gps = await readExifGps(el.files[0]); // 壓縮前先讀，壓完 EXIF 就沒了
       const img = await compressImage(el.files[0]);
+      img.gps = gps;
       if (S.form.queued.length >= 6) return alert('一筆最多存 6 張收據照片');
       S.form.queued.push(img);
       S.form.ocrBusy = true; renderForm();
@@ -1325,10 +1374,13 @@ document.addEventListener('change', async ev => {
   const expenseId = el.getAttribute && el.getAttribute('data-receipt-input');
   if (expenseId && el.files && el.files[0]) {
     try {
+      const gps = await readExifGps(el.files[0]); // 壓縮前先讀，壓完 EXIF 就沒了
       const img = await compressImage(el.files[0]);
       await rpc('trip_add_receipt', {p_token:TOKEN, p_expense_id:expenseId, p_payload:{
         mime:'image/jpeg', data_base64:img.base64, width:img.width, height:img.height,
         size_bytes:img.size}});
+      if (gps) await rpc('trip_set_nav_place', {p_token:TOKEN, p_expense_id:expenseId,
+        p_place: gpsNavUrl(gps)});
       await loadTrip();
     } catch (e) { alert(e.message); }
   }
