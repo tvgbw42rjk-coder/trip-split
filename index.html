@@ -146,7 +146,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.24 · 2026-12-31</span>
+  <span class="badge">v1.25 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -851,9 +851,12 @@ function renderForm() {
       (d.total != null ? money(d.total) : '總金額看不出來') +
       ((d.items && d.items.length)
         ? '<div style="text-align:left;margin-top:8px">' +
-          d.items.map((it, i) => '<label class="check"><input type="checkbox" data-ocr-item="' + i +
-            '" data-price="' + it.price + '"> ' + esc(it.name) + ' ' + money(it.price) + '</label>').join('') +
-          '<p class="small">勾自己點的，加總 <b id="ocrItemSum">$0</b> 帶入我負擔多少（各自負擔）。</p></div>'
+          d.items.map((it, i) => '<div class="row" style="align-items:center;gap:8px;margin:4px 0">' +
+            '<span style="flex:1">' + esc(it.name) + ' ' + money(it.price) + '</span>' +
+            '<button type="button" data-act="ocr-qty" data-id="' + i + ':-1" style="width:44px">－</button>' +
+            '<b id="ocrQty-' + i + '" style="min-width:24px;text-align:center">0</b>' +
+            '<button type="button" data-act="ocr-qty" data-id="' + i + ':1" style="width:44px">＋</button></div>').join('') +
+          '<p class="small">按＋－選自己點的數量（正字自己數），加總 <b id="ocrItemSum">$0</b> 帶入我負擔多少（各自負擔）。</p></div>'
         : '') +
       '<p><button class="primary" data-act="apply-ocr">套用辨識結果</button> ' +
       '<button data-act="dismiss-ocr">不用，我自己填</button></p></div>';
@@ -1065,16 +1068,28 @@ document.addEventListener('click', async ev => {
     else if (act === 'cancel-form') { S.form = null; renderTrip(); }
     else if (act === 'form-mode') { collectForm(); S.form.mode = id; renderForm(); }
     else if (act === 'submit-expense') { await submitExpense(); }
+    else if (act === 'ocr-qty') {
+      const [idx, delta] = String(id).split(':').map(Number);
+      const qEl = document.getElementById('ocrQty-' + idx);
+      if (qEl) qEl.textContent = Math.max(0, Math.min(99, (parseInt(qEl.textContent, 10) || 0) + delta));
+      const items = (S.form && S.form.ocrDraft && S.form.ocrDraft.items) || [];
+      const sum = items.reduce((a, it, i) => {
+        const q = document.getElementById('ocrQty-' + i);
+        return a + it.price * (q ? parseInt(q.textContent, 10) || 0 : 0);
+      }, 0);
+      const sp = document.getElementById('ocrItemSum');
+      if (sp) sp.textContent = money(sum);
+    }
     else if (act === 'apply-ocr') {
       collectForm();
       const d = S.form.ocrDraft;
       if (d.shop && !S.form.title) S.form.title = d.shop;
       if (d.total != null) S.form.total = d.total;
-      const checked = [...document.querySelectorAll('[data-ocr-item]:checked')];
-      if (checked.length) {
-        S.form.myAmount = checked.reduce((a, el) => a + (parseInt(el.getAttribute('data-price'), 10) || 0), 0);
-        S.form.mode = 'individual';
-      }
+      const itemSum = (d.items || []).reduce((a, it, i) => {
+        const q = document.getElementById('ocrQty-' + i);
+        return a + it.price * (q ? parseInt(q.textContent, 10) || 0 : 0);
+      }, 0);
+      if (itemSum > 0) { S.form.myAmount = itemSum; S.form.mode = 'individual'; }
       S.form.ocrDraft = null; renderForm();
     }
     else if (act === 'dismiss-ocr') { collectForm(); S.form.ocrDraft = null; renderForm(); }
@@ -1210,13 +1225,6 @@ document.addEventListener('click', async ev => {
 });
 document.addEventListener('change', async ev => {
   const el = ev.target;
-  if (el.hasAttribute && el.hasAttribute('data-ocr-item')) {
-    const sum = [...document.querySelectorAll('[data-ocr-item]:checked')]
-      .reduce((a, x) => a + (parseInt(x.getAttribute('data-price'), 10) || 0), 0);
-    const sp = document.getElementById('ocrItemSum');
-    if (sp) sp.textContent = money(sum);
-    return;
-  }
   if (el.hasAttribute && el.hasAttribute('data-participant') && S.form) {
     collectForm(); renderForm(); return;
   }
