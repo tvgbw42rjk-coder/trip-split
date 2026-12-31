@@ -68,7 +68,9 @@ create table if not exists public.trip_expenses (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-alter table public.trip_expenses add column if not exists nav_place text check (nav_place is null or char_length(nav_place) <= 80);
+alter table public.trip_expenses add column if not exists nav_place text;
+alter table public.trip_expenses drop constraint if exists trip_expenses_nav_place_check;
+alter table public.trip_expenses add constraint trip_expenses_nav_place_check check (nav_place is null or char_length(nav_place) <= 500);
 create index if not exists trip_expenses_trip_idx on public.trip_expenses(trip_id, date, time) where not deleted;
 
 create table if not exists public.trip_participants (
@@ -651,10 +653,10 @@ begin
   select * into v_e from public.trip_expenses where id = p_expense_id and not deleted;
   if not found then raise exception 'expense not found'; end if;
   perform public.trip__require_trip(p_token, v_e.trip_id);
-  if p_place is null or char_length(trim(p_place)) not between 1 and 80 then
+  if p_place is not null and char_length(trim(p_place)) > 500 then
     raise exception 'invalid place';
   end if;
-  update public.trip_expenses set nav_place = trim(p_place) where id = p_expense_id;
+  update public.trip_expenses set nav_place = nullif(trim(coalesce(p_place,'')),'') where id = p_expense_id;
   return jsonb_build_object('ok', true);
 end $$;
 
