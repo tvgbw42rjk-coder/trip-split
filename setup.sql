@@ -39,8 +39,16 @@ create index if not exists trip_members_trip_idx on public.trip_members(trip_id,
 -- admin (Max) is a member of every trip he creates; no separate member link
 alter table public.trip_members add column if not exists is_admin boolean not null default false;
 alter table public.trip_members add column if not exists line_user_id text;
-create unique index if not exists trip_members_line_user_id_idx
-  on public.trip_members(line_user_id) where line_user_id is not null and not is_admin;
+-- v1.48: one LINE binding remembered across trips (same member name auto-matches)
+drop index if exists public.trip_members_line_user_id_idx;
+create index if not exists trip_members_line_user_id_idx
+  on public.trip_members(line_user_id) where line_user_id is not null;
+create table if not exists public.trip_line_bindings (
+  line_user_id text primary key check (line_user_id ~ '^U[0-9a-f]{32}$'),
+  member_name text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.trip_line_bindings enable row level security;
 alter table public.trip_members add column if not exists pay_info text;
 -- v1.43: fixed member link, retrievable by admin only (see header note)
 alter table public.trip_members add column if not exists token_plain text
@@ -354,7 +362,7 @@ drop function if exists public.trip_admin_add_member(text,uuid,text,text);
 create or replace function public.trip_admin_add_member(p_token text, p_trip_id uuid,
   p_name text, p_token_hash text, p_token_plain text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_id uuid; v_sort int;
+declare v_id uuid; v_sort int; v_line text;
 begin
   perform public.trip__require_admin(p_token);
   if not exists (select 1 from public.trips where id = p_trip_id) then raise exception 'trip not found'; end if;
@@ -364,8 +372,10 @@ begin
   if p_token_plain is not null and public.trip__hash(p_token_plain) <> p_token_hash then
     raise exception 'token mismatch';
   end if;
-  insert into public.trip_members (trip_id, name, token_hash, token_plain, sort)
-  values (p_trip_id, trim(p_name), p_token_hash, p_token_plain, v_sort) returning id into v_id;
+  select line_user_id into v_line from public.trip_line_bindings
+   where member_name = trim(p_name) limit 1;
+  insert into public.trip_members (trip_id, name, token_hash, token_plain, sort, line_user_id)
+  values (p_trip_id, trim(p_name), p_token_hash, p_token_plain, v_sort, v_line) returning id into v_id;
   perform public.trip__history(p_trip_id, null, null, 'add_member',
     jsonb_build_object('member_id', v_id, 'name', trim(p_name)));
   return jsonb_build_object('id', v_id);
@@ -949,30 +959,54 @@ begin
            token_hash = public.trip__hash(v_plain)
      where is_admin and active;
   else
-    update public.trip_members set line_user_id = null
-     where line_user_id = p_line_user_id and id <> (v_auth->>'member_id')::uuid and not is_admin;
     update public.trip_members set line_user_id = p_line_user_id
      where id = (v_auth->>'member_id')::uuid;
+    insert into public.trip_line_bindings (line_user_id, member_name)
+    values (p_line_user_id, v_auth->>'member_name')
+    on conflict (line_user_id) do update set member_name = excluded.member_name;
+    update public.trip_members set line_user_id = p_line_user_id
+     where name = v_auth->>'member_name' and not is_admin and active;
   end if;
   return jsonb_build_object('ok', true);
 end $$;
 
 create or replace function public.trip_line_login(p_line_user_id text)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare v_m record; v_plain text;
+declare v_m record; v_plain text; v_out jsonb := '[]'::jsonb;
 begin
   if coalesce(p_line_user_id,'') !~ '^U[0-9a-f]{32}$' then raise exception 'invalid line id'; end if;
   select m.id, m.token_plain into v_m from public.trip_members m
-   where m.line_user_id = p_line_user_id and m.active
-   order by m.is_admin desc limit 1;
-  if not found then return jsonb_build_object('ok', false); end if;
-  v_plain := v_m.token_plain;
-  if v_plain is null then
-    v_plain := 'mem' || encode(gen_random_bytes(24), 'hex');
-    update public.trip_members set token_plain = v_plain,
-      token_hash = public.trip__hash(v_plain) where id = v_m.id;
+   where m.line_user_id = p_line_user_id and m.active and m.is_admin limit 1;
+  if found then
+    v_plain := v_m.token_plain;
+    if v_plain is null then
+      v_plain := 'adm' || encode(gen_random_bytes(24), 'hex');
+      update public.trip_members set token_plain = v_plain,
+        token_hash = public.trip__hash(v_plain)
+       where line_user_id = p_line_user_id and is_admin and active;
+    end if;
+    return jsonb_build_object('ok', true, 'token', v_plain);
   end if;
-  return jsonb_build_object('ok', true, 'token', v_plain);
+  for v_m in
+    select m.id, m.token_plain, tr.name as trip_name
+      from public.trip_members m join public.trips tr on tr.id = m.trip_id
+     where m.line_user_id = p_line_user_id and m.active and not m.is_admin
+       and not tr.archived
+     order by tr.start_date desc nulls last, tr.created_at desc
+  loop
+    v_plain := v_m.token_plain;
+    if v_plain is null then
+      v_plain := 'mem' || encode(gen_random_bytes(24), 'hex');
+      update public.trip_members set token_plain = v_plain,
+        token_hash = public.trip__hash(v_plain) where id = v_m.id;
+    end if;
+    v_out := v_out || jsonb_build_object('token', v_plain, 'trip_name', v_m.trip_name);
+  end loop;
+  if jsonb_array_length(v_out) = 0 then return jsonb_build_object('ok', false); end if;
+  if jsonb_array_length(v_out) = 1 then
+    return jsonb_build_object('ok', true, 'token', v_out->0->>'token');
+  end if;
+  return jsonb_build_object('ok', true, 'trips', v_out);
 end $$;
 
 revoke all on function
