@@ -148,7 +148,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.41 · 2026-12-31</span>
+  <span class="badge">v1.42 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -721,8 +721,9 @@ function renderExpenseDetail(e, parts, st) {
   } else {
     h += '<p class="muted small">未附收據' + (e.no_receipt ? '（建立時已註明無收據）' : '') + '。</p>';
   }
-  h += (/^https?:\/\//.test(e.nav_place || '') ? '<p><a href="' + esc(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:#e07b24;color:#fff;border-color:#e07b24">🧭 導航' + (isGpsNavUrl(e.nav_place) ? '（照片位置）' : '') + '</button></a></p>' : '') +
-    '<div class="row"><input id="navPlace-' + e.id + '" placeholder="貼上導航連結" value="' + esc(/^https?:\/\//.test(e.nav_place || '') ? e.nav_place : '') + '"><button data-act="save-nav-place" data-id="' + e.id + '">存連結</button></div>';
+  h += '<div style="background:#fdf0e2;border:1.5px solid #e07b24;border-radius:14px;padding:12px;margin:10px 0">' +
+    (/^https?:\/\//.test(e.nav_place || '') ? '<p style="margin-top:0"><a href="' + esc(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:#e07b24;color:#fff;border-color:#e07b24">🧭 導航' + (isGpsNavUrl(e.nav_place) ? '（照片位置）' : '') + '</button></a></p>' : '') +
+    '<div class="row"><input id="navPlace-' + e.id + '" placeholder="貼上導航連結" value="' + esc(/^https?:\/\//.test(e.nav_place || '') ? e.nav_place : '') + '"><button data-act="save-nav-place" data-id="' + e.id + '">存連結</button></div></div>';
   if (!locked() && recs.length < 6) {
     h += '<label class="check" style="justify-content:center">＋ 拍收據或從相簿選' +
       '<input type="file" accept="image/*" class="hidden" data-receipt-input="' + e.id + '"></label>';
@@ -731,7 +732,7 @@ function renderExpenseDetail(e, parts, st) {
     ' 平分（餘數由 ' + esc(memberName(e.remainder_member_id)) + ' 吸收）＋各自加購。</p>';
   if (e.mode === 'equal') h += '<p class="muted small">平分，餘數由 ' +
     esc(memberName(e.remainder_member_id)) + ' 吸收。</p>';
-  h += '<table><tr><th>姓名</th><th>' + (e.mode === 'mixed' ? '公共分攤' : '應付') + '</th>' +
+  h += '<div style="background:#cfe2f7;border:1.5px solid #4a86c8;border-radius:14px;padding:2px 12px;margin:10px 0"><table><tr><th>姓名</th><th>' + (e.mode === 'mixed' ? '公共分攤' : '應付') + '</th>' +
     (e.mode === 'mixed' ? '<th>加購</th><th>合計</th>' : '') + '<th>狀態</th></tr>';
   for (const p of parts) {
     const tot = participantTotal(e, p);
@@ -741,7 +742,7 @@ function renderExpenseDetail(e, parts, st) {
         '</td><td>' + (tot == null ? '—' : money(tot)) + '</td>' : '') +
       '<td>' + (tot == null ? '<span class="pill warn">待填寫</span>' : '<span class="pill">已填</span>') + '</td></tr>';
   }
-  h += '</table>';
+  h += '</table></div>';
   if (st.state === 'mismatch') {
     h += '<div class="banner bad" style="margin-top:10px">金額未對上：' +
       (st.diff > 0 ? '還差 ' + money(st.diff) + ' 未分配' : '超出 ' + money(-st.diff)) +
