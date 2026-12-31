@@ -148,7 +148,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.37 · 2026-12-31</span>
+  <span class="badge">v1.38 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -514,6 +514,7 @@ function renderTrip() {
         '<button class="shrink" data-act="close-detail">關閉 ✕</button></div>' +
         '<div class="muted small">總金額 ' + money(e.total) + ' · ' + esc(memberName(e.payer_id)) + ' 墊付</div>' +
         (e.nav_place ? '<p><a href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:#e07b24;color:#fff;border-color:#e07b24">🧭 導航到「' + esc(e.nav_place) + '」</button></a></p>' : '') +
+        '<div class="row"><input id="navPlace-' + e.id + '" placeholder="導航店名（辨識錯自己改）" value="' + esc(e.nav_place || '') + '"><button data-act="save-nav-place" data-id="' + e.id + '">存店名</button></div>' +
         renderExpenseDetail(e, parts, st) + '</div></div>';
     }
   }
@@ -1014,8 +1015,10 @@ function cropTop(dataUrl) {
     img.onload = () => {
       const h = Math.max(60, Math.round(img.naturalHeight * 0.18));
       const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth; canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, img.naturalWidth, h, 0, 0, img.naturalWidth, h);
+      canvas.width = img.naturalWidth * 2; canvas.height = h * 2;
+      const ctx = canvas.getContext('2d');
+      ctx.filter = 'grayscale(1) contrast(1.4)';
+      ctx.drawImage(img, 0, 0, img.naturalWidth, h, 0, 0, canvas.width, canvas.height);
       resolve(canvas.toDataURL('image/jpeg', 0.9));
     };
     img.onerror = () => resolve(dataUrl);
@@ -1039,7 +1042,7 @@ async function ocrReceipt(dataUrl) {
 let navOcrTried = {};
 async function ensureNavPlace() {
   const e = (S.data && S.data.expenses || []).find(x => x.id === S.modalExpense);
-  if (!e || navOcrTried[e.id]) return;
+  if (!e || e.nav_place || navOcrTried[e.id]) return;
   const recs = receiptsOf(e.id);
   if (!recs.length) return;
   navOcrTried[e.id] = true;
@@ -1149,6 +1152,13 @@ document.addEventListener('click', async ev => {
       }, 0);
       if (itemSum > 0) { S.form.myAmount = itemSum; S.form.mode = 'individual'; }
       S.form.ocrDraft = null; renderForm();
+    }
+    else if (act === 'save-nav-place') {
+      const inp = document.getElementById('navPlace-' + id);
+      const v = inp ? inp.value.trim() : '';
+      if (!v) return alert('請填導航店名');
+      await rpc('trip_set_nav_place', {p_token: TOKEN, p_expense_id: id, p_place: v});
+      await loadTrip();
     }
     else if (act === 'dismiss-ocr') { collectForm(); S.form.ocrDraft = null; renderForm(); }
     else if (act === 'remove-queued') {
