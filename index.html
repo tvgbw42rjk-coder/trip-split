@@ -161,7 +161,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.45 · 2026-12-31</span>
+  <span class="badge">v1.46 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -586,13 +586,13 @@ async function loadTrip(keepView) {
 }
 function startPolling() {
   setInterval(async () => {
-    if (!S.tripId || S.form || S.membersOpen || document.hidden || S.busy) return;
+    if (!S.tripId || S.form || S.membersOpen || S.modalExpense || document.hidden || S.busy) return;
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
     try { await loadTrip(true); } catch (e) { /* keep old data on network error */ }
   }, 5000);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && S.tripId && !S.form) loadTrip(true).catch(() => {});
+    if (!document.hidden && S.tripId && !S.form && !S.modalExpense && !S.membersOpen) loadTrip(true).catch(() => {});
   });
 }
 
@@ -849,7 +849,7 @@ function renderExpenseDetail(e, parts, st) {
   }
   if (e.note) h += '<p class="small">備註：' + esc(e.note) + '</p>';
   // edit/delete
-  if (!locked() && e.creator_id === me) {
+  if (!locked() && ((isAdmin() && !S.previewMemberId) || e.creator_id === (S.previewMemberId || me))) {
     h += '<div class="row" style="margin-top:10px">' +
       '<button data-act="edit-expense" data-id="' + e.id + '">修改這筆</button>' +
       '<button class="danger" data-act="delete-expense" data-id="' + e.id + '">刪除這筆</button></div>';
