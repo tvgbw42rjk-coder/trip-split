@@ -176,7 +176,7 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.39 · 2026-12-31/);
+  assert.match(html, /v1\.41 · 2026-12-31/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
@@ -194,4 +194,66 @@ test('index.html: version badge, no service key, token cleaned from URL', () => 
   assert.match(html, /mode: expense \? expense\.mode : 'equal'/); assert.match(html, /停用此成員/); assert.doesNotMatch(html, />產生新連結</);
   assert.ok(fs.existsSync(path.join(root, '.gitignore')));
   assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /ADMIN_LINK\.txt/);
+});
+
+/* Synthetic JPEG with EXIF GPS (little-endian TIFF), known coordinates. */
+function jpegWithGps(latRef, latDms, lngRef, lngDms) {
+  const tiff = Buffer.alloc(8 + 2 + 12 + 4 + 2 + 48 + 4 + 48);
+  tiff.write('II', 0); tiff.writeUInt16LE(42, 2); tiff.writeUInt32LE(8, 4);
+  tiff.writeUInt16LE(1, 8); // IFD0: 1 entry
+  tiff.writeUInt16LE(0x8825, 10); tiff.writeUInt16LE(4, 12);
+  tiff.writeUInt32LE(1, 14); tiff.writeUInt32LE(26, 18); // GPS IFD at 26
+  tiff.writeUInt32LE(0, 22);
+  tiff.writeUInt16LE(4, 26); // GPS IFD: 4 entries
+  const entry = (i, tag, type, count, val) => {
+    const o = 28 + i * 12;
+    tiff.writeUInt16LE(tag, o); tiff.writeUInt16LE(type, o + 2);
+    tiff.writeUInt32LE(count, o + 4); tiff.writeUInt32LE(val, o + 8);
+  };
+  entry(0, 1, 2, 2, latRef.charCodeAt(0));
+  entry(1, 2, 5, 3, 80);
+  entry(2, 3, 2, 2, lngRef.charCodeAt(0));
+  entry(3, 4, 5, 3, 104);
+  tiff.writeUInt32LE(0, 76);
+  const rationals = (off, dms) => dms.forEach(([n, d], i) => {
+    tiff.writeUInt32LE(n, off + i * 8); tiff.writeUInt32LE(d, off + i * 8 + 4);
+  });
+  rationals(80, latDms); rationals(104, lngDms);
+  const app1Len = 2 + 6 + tiff.length;
+  const head = Buffer.alloc(4);
+  head[0] = 0xFF; head[1] = 0xD8; head[2] = 0xFF; head[3] = 0xE1;
+  const len = Buffer.alloc(2); len.writeUInt16BE(app1Len);
+  return Buffer.concat([head, len, Buffer.from('Exif\0\0'), tiff,
+    Buffer.from([0xFF, 0xD9])]);
+}
+test('EXIF GPS: N/E coordinates parsed from original JPEG bytes', () => {
+  // 24°18'36" N = 24.31, 120°43'12" E = 120.72
+  const jpg = jpegWithGps('N', [[24,1],[18,1],[36,1]], 'E', [[120,1],[43,1],[12,1]]);
+  const gps = T.parseExifGps(new Uint8Array(jpg));
+  assert.ok(Math.abs(gps.lat - 24.31) < 1e-9, gps.lat);
+  assert.ok(Math.abs(gps.lng - 120.72) < 1e-9, gps.lng);
+  assert.strictEqual(T.gpsNavUrl(gps),
+    'https://www.google.com/maps/dir/?api=1&destination=24.310000,120.720000');
+  assert.ok(T.isGpsNavUrl(T.gpsNavUrl(gps)));
+  assert.ok(!T.isGpsNavUrl('https://maps.app.goo.gl/abc'));
+});
+test('EXIF GPS: S/W signs, no-GPS and garbage return null (paste-link fallback)', () => {
+  const jpg = jpegWithGps('S', [[33,1],[51,1],[0,1]], 'W', [[151,1],[12,1],[0,1]]);
+  const gps = T.parseExifGps(new Uint8Array(jpg));
+  assert.ok(gps.lat < 0 && gps.lng < 0);
+  assert.strictEqual(T.parseExifGps(new Uint8Array([0xFF,0xD8,0xFF,0xD9])), null);
+  assert.strictEqual(T.parseExifGps(new Uint8Array([1,2,3,4,5,6,7,8])), null);
+  assert.strictEqual(T.parseExifGps(new ArrayBuffer(0)), null);
+});
+test('v1.40: EXIF read before compression in both upload paths, OCR nav gone', () => {
+  const reads = [...html.matchAll(/readExifGps\(el\.files\[0\]\)/g)];
+  assert.strictEqual(reads.length, 2);
+  for (const m of reads) {
+    const after = html.slice(m.index, m.index + 220);
+    assert.match(after, /compressImage\(el\.files\[0\]\)/);
+  }
+  assert.match(html, /trip_set_nav_place/);
+  assert.match(html, /導航' \+ \(isGpsNavUrl\(e\.nav_place\) \? '（照片位置）'/);
+  assert.match(html, /貼上導航連結/);
+  assert.doesNotMatch(html, /ensureNavPlace|ocrShopName/);
 });

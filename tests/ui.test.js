@@ -116,7 +116,7 @@ test('overview renders mock day, token cleaned from URL, badge visible', async (
   const app = makeApp(fixture());
   await sleep(80);
   const text = app.doc.body.textContent;
-  assert.match(text, /v1\.39 · 2026-12-31/);
+  assert.match(text, /v1\.41 · 2026-12-31/);
   assert.match(text, /宜蘭出遊/); assert.match(text, /總覽/);
   assert.match(text, /\$8,440/);
   assert.match(text, /午餐火鍋/);
@@ -206,5 +206,23 @@ test('mismatch banner, settlement excludes it, copy text has no token', async ()
   assert.ok(copied, 'copied text captured');
   assert.match(copied, /分帳結算/);
   assert.doesNotMatch(copied, /MEMBER-TOKEN|[?&]t=/);
+  app.dom.window.close();
+});
+
+test('detail: GPS nav orange button to photo coords, paste-link fallback stays', async () => {
+  const data = fixture();
+  data.expenses[0].nav_place =
+    'https://www.google.com/maps/dir/?api=1&destination=24.310000,120.720000';
+  const app = makeApp(data);
+  await sleep(80);
+  click(app, '[data-act="toggle-expense"][data-id="e1"]'); await sleep(20);
+  const link = [...app.doc.querySelectorAll('a')].find(a =>
+    a.getAttribute('href') ===
+      'https://www.google.com/maps/dir/?api=1&destination=24.310000,120.720000');
+  assert.ok(link, 'orange nav link to photo coordinates');
+  assert.match(link.textContent, /導航（照片位置）/);
+  assert.ok(app.doc.querySelector('#navPlace-e1'), 'paste-link fallback input');
+  assert.match(app.doc.querySelector('#navPlace-e1').getAttribute('placeholder'),
+    /貼上導航連結/);
   app.dom.window.close();
 });
