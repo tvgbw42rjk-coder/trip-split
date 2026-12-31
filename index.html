@@ -122,6 +122,7 @@ th:first-child,td:first-child{text-align:left}
   var standalone=false;
   try{standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){}
   if(standalone)return;
+  if(/[?&]liff\.state=/.test(location.search))return; // v1.47 LIFF: stay inside LINE
   var isIOS=/iPhone|iPad|iPod/.test(ua);
   var kind=null;
   if(isIOS){
@@ -161,7 +162,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.46 · 2026-12-31</span>
+  <span class="badge">v1.47 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -421,10 +422,14 @@ const todayStr = () => { const d = new Date();
 const nowTime = () => { const d = new Date();
   return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
 
+const LIFF_ID = '2013506254-ZzU2ELcv';
 let TOKEN = null;
 (function initToken() {
   const q = new URLSearchParams(location.search);
-  const fromUrl = q.get('t');
+  let fromUrl = q.get('t');
+  if (!fromUrl && q.get('liff.state')) {
+    try { fromUrl = new URLSearchParams(q.get('liff.state').replace(/^\?/, '')).get('t'); } catch (e) {}
+  }
   if (fromUrl) {
     TOKEN = fromUrl;
     try { localStorage.setItem('tripSplitToken', fromUrl); } catch (e) {}
@@ -493,7 +498,31 @@ function receiptsOf(expenseId) {
 }
 function locked() { return S.data && S.data.trip && S.data.trip.locked; }
 
+async function liffInit() {
+  if (!/[?&]liff\.state=/.test(location.search) && !/Line\//.test(navigator.userAgent)) return;
+  try {
+    await new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+      sc.onload = res; sc.onerror = rej; document.head.appendChild(sc);
+    });
+    await liff.init({liffId: LIFF_ID});
+    if (!liff.isInClient() || !liff.isLoggedIn()) return;
+    const profile = await liff.getProfile();
+    if (!profile || !profile.userId) return;
+    if (TOKEN) {
+      await rpc('trip_line_bind', {p_token: TOKEN, p_line_user_id: profile.userId}).catch(() => {});
+    } else {
+      const r = await rpc('trip_line_login', {p_line_user_id: profile.userId}).catch(() => null);
+      if (r && r.token) {
+        TOKEN = r.token;
+        try { localStorage.setItem('tripSplitToken', TOKEN); } catch (e) {}
+      }
+    }
+  } catch (e) { /* LIFF optional, token link still works */ }
+}
 async function boot() {
+  await liffInit();
   if (!TOKEN) return renderNoToken();
   try {
     S.me = await rpc('trip_whoami', {p_token: TOKEN});
@@ -1191,7 +1220,7 @@ async function genTokenAndHash() {
   const token = btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,'0')).join('');
-  return {token, hash, url: location.origin + location.pathname + '?t=' + token};
+  return {token, hash, url: 'https://liff.line.me/' + LIFF_ID + '?t=' + token}; // v1.47 成員連結走 LIFF，在 LINE 裡開並綁定
 }
 async function copyText(text, okMsg) {
   try { await navigator.clipboard.writeText(text); alert(okMsg); }
@@ -1385,7 +1414,7 @@ document.addEventListener('click', async ev => {
       const g = await genTokenAndHash(); // 舊成員第一次點才會用到，之後固定同一條
       const r = await rpc('trip_admin_get_member_link', {p_token: TOKEN, p_member_id:id,
         p_new_token_hash:g.hash, p_new_token_plain:g.token});
-      const url = location.origin + location.pathname + '?t=' + r.token;
+      const url = 'https://liff.line.me/' + LIFF_ID + '?t=' + r.token;
       await copyText(url, '已複製 ' + (m ? m.name : '') + ' 的專屬連結，傳給他即可' +
         (r.created ? '（第一次產生，之後都是這一條）' : ''));
     }
