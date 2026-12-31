@@ -88,7 +88,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.18 · 2026-12-31</span>
+  <span class="badge">v1.19 · 2026-12-31</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -480,7 +480,7 @@ function renderMyPending() {
   for (const e of pend) {
     h += '<div class="expense"><div><span class="title">' + esc(e.date) + ' ' + esc(e.title) + '</span>' +
       '<div class="muted small">總金額 ' + money(e.total) + ' · ' + esc(memberName(e.payer_id)) + ' 墊付 · ' +
-      (e.mode === 'mixed' ? '你加購多少？' : '你要付多少？') + '</div></div>' +
+      (e.mode === 'mixed' ? '你加購多少？' : '你負擔多少？') + '</div></div>' +
       quickButtons(e) +
       '<div class="row"><input id="pendAmt-' + e.id + '" type="number" inputmode="numeric" min="0" placeholder="自己輸入負擔金額">' +
       '<button class="primary shrink" data-act="save-pending" data-id="' + e.id + '">確認</button></div></div>';
@@ -588,7 +588,7 @@ function renderExpenseDetail(e, parts, st) {
   if (mine && e.mode !== 'equal' && !locked()) {
     const cur = e.mode === 'mixed' ? mine.extra_amount : mine.amount;
     h += '<label>' + esc(memberName(me)) + '，你這一筆' +
-      (e.mode === 'mixed' ? '加購多少？（沒有加購填 0）' : '要付多少？') + '</label>' +
+      (e.mode === 'mixed' ? '加購多少？（沒有加購填 0）' : '負擔多少？') + '</label>' +
       '<div class="row"><input id="myAmt-' + e.id + '" type="number" inputmode="numeric" min="0" ' +
       'value="' + (cur == null ? '' : cur) + '" placeholder="輸入金額">' +
       '<button class="primary shrink" data-act="save-my-amount" data-id="' + e.id + '">確認我的金額</button></div>' +
@@ -829,7 +829,7 @@ function renderForm() {
     (f.participantIds.includes(m.id) ? ' checked' : '') + '>' + esc(m.name) +
     (m.active ? '' : '（已停用）') + '</label>').join('');
   if (f.mode === 'individual') {
-    h += '<label>我這一筆要付多少？（可晚點再填）</label>' +
+    h += '<label>我這一筆負擔多少？（可晚點再填）</label>' +
       '<input id="fMyAmount" type="number" inputmode="numeric" min="0" value="' + esc(f.myAmount) + '">';
   }
   if (f.mode === 'mixed') {
