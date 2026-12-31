@@ -146,7 +146,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.29 · 2026-12-31</span>
+  <span class="badge">v1.30 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -500,7 +500,7 @@ function renderTrip() {
       const [k, label] = x.split(':');
       return '<button data-act="tab" data-id="' + k + '" class="' + (S.tab === k ? 'on' : '') + '">' + label + '</button>';
     }).join('') +
-    (showNew ? '<button class="primary" data-act="new-expense">新增支出</button>' : '') + '</div>';
+    (showNew ? '<button style="background:#e07b1f;border-color:#e07b1f;color:#fff" data-act="new-expense">新增支出</button>' : '') + '</div>';
   if (S.tab === 'members') h += renderMembers() + (isAdmin() ? renderManage() : '');
   else h += renderOverview(settle) + renderSettlement(settle);
   $('#app').innerHTML = h;
