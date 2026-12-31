@@ -681,9 +681,9 @@ begin
   perform public.trip__check_unlocked(v_e.trip_id);
   if p_value is null or p_value not between 0 and 10000000 then raise exception 'invalid amount'; end if;
   if v_e.mode = 'equal' then raise exception 'equal mode has no manual amount'; end if;
-  if p_value > case when v_e.mode = 'mixed'
+  if p_value > (case when v_e.mode = 'mixed'
                     then greatest(v_e.total - coalesce(v_e.shared_amount,0), 0)
-                    else v_e.total end then
+                    else v_e.total end) then
     raise exception 'amount exceeds total';
   end if;
   if v_e.mode = 'individual' then
