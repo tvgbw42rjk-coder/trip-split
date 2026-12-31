@@ -23,6 +23,8 @@ main{max-width:760px;margin:0 auto;padding:14px 12px 110px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
 .card.pending{background:#fff3d6;border:2px solid var(--warn)}
 .card.pending h2{color:var(--warn)}
+.card.pending .expense .title{color:var(--bad)}
+.card.pending .expense .muted{color:var(--bad)}
 h2{font-size:18px;margin:0 0 8px}h3{font-size:16px;margin:14px 0 6px}
 .muted{color:var(--muted);font-size:14px}.small{font-size:13px}
 button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 16px;min-height:48px;cursor:pointer}
@@ -86,7 +88,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.17 · 2026-12-31</span>
+  <span class="badge">v1.18 · 2026-12-31</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -463,7 +465,6 @@ function quickButtons(e) {
   if (e.mode === 'individual') {
     const last = lastMyAmount('individual');
     if (last != null) btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="' + last + '">跟上一筆一樣 ' + money(last) + '</button>';
-    btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="0">我沒參與（0元）</button>';
   } else if (e.mode === 'mixed') {
     btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="0">沒有加購（0元）</button>';
     const last = lastMyAmount('mixed');
