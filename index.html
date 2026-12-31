@@ -162,7 +162,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.47 · 2026-12-31</span>
+  <span class="badge">v1.48 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -517,12 +517,20 @@ async function liffInit() {
       if (r && r.token) {
         TOKEN = r.token;
         try { localStorage.setItem('tripSplitToken', TOKEN); } catch (e) {}
+      } else if (r && r.trips && r.trips.length > 1) {
+        S.lineTrips = r.trips;
       }
     }
   } catch (e) { /* LIFF optional, token link still works */ }
 }
 async function boot() {
   await liffInit();
+  if (!TOKEN && S.lineTrips) {
+    $('#app').innerHTML = '<div class="card"><h2>選一趟旅程</h2>' +
+      S.lineTrips.map((x, i) => '<p><button class="primary big" data-act="pick-line-trip" data-id="' + i + '">' +
+        esc(x.trip_name) + '</button></p>').join('') + '</div>';
+    return;
+  }
   if (!TOKEN) return renderNoToken();
   try {
     S.me = await rpc('trip_whoami', {p_token: TOKEN});
@@ -1407,6 +1415,10 @@ document.addEventListener('click', async ev => {
         p_name:name, p_token_hash:g.hash, p_token_plain:g.token});
       S.newLink = {name, url:g.url};
       await loadTrip();
+    }
+    else if (act === 'pick-line-trip') {
+      const x = (S.lineTrips || [])[Number(id)];
+      if (x) { TOKEN = x.token; try { localStorage.setItem('tripSplitToken', TOKEN); } catch (e) {} S.lineTrips = null; boot(); }
     }
     else if (act === 'copy-member-link') {
       ev.preventDefault();
