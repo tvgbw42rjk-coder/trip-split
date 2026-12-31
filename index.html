@@ -146,7 +146,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.26 · 2026-12-31</span>
+  <span class="badge">v1.27 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -494,15 +494,15 @@ function renderTrip() {
     '<b style="font-size:20px">' + esc(t.name) + '</b></p>';
   if (locked()) h += '<div class="banner warn">結算已鎖定，不能再新增或修改。' +
     (isAdmin() ? '管理者可在「成員」頁下方解除鎖定。' : '') + '</div>';
-  h += '<div class="tabs">' +
+  const showNew = !locked() && S.tab === 'overview';
+  h += '<div class="tabs" style="grid-template-columns:repeat(' + (showNew ? 3 : 2) + ',1fr)">' +
     ['overview:總覽','members:成員'].map(x => {
       const [k, label] = x.split(':');
       return '<button data-act="tab" data-id="' + k + '" class="' + (S.tab === k ? 'on' : '') + '">' + label + '</button>';
-    }).join('') + '</div>';
+    }).join('') +
+    (showNew ? '<button class="primary" data-act="new-expense">＋ 新增支出</button>' : '') + '</div>';
   if (S.tab === 'members') h += renderMembers() + (isAdmin() ? renderManage() : '');
   else h += renderOverview(settle) + renderSettlement(settle);
-  // 新增支出只在總覽頁出現，其他頁不掛下欄按鈕
-  if (!locked() && S.tab === 'overview') h += '<div class="bottombar"><button class="primary" data-act="new-expense">＋ 新增支出</button></div>';
   $('#app').innerHTML = h;
   hydrateThumbs();
 }
@@ -557,7 +557,7 @@ function renderMyPending() {
       quickButtons(e) +
       '<div class="row"><input id="pendAmt-' + e.id + '" type="number" inputmode="numeric" min="0" placeholder="自己輸入負擔金額">' +
       '<div style="display:flex;flex-direction:column;gap:6px">' +
-      '<button class="shrink" data-act="open-detail" data-id="' + e.id + '">明細</button>' +
+      '<button class="shrink" style="background:#e07b1f;border-color:#e07b1f;color:#fff" data-act="open-detail" data-id="' + e.id + '">明細</button>' +
       '<button class="primary shrink" data-act="save-pending" data-id="' + e.id + '">確認</button></div></div></div>';
   }
   return h + '</div>';
@@ -566,7 +566,7 @@ function renderOverview(settle) {
   let h = renderMyPending();
   const exps = filteredExpenses();
   if (!exps.length) {
-    return h + '<div class="card"><p class="muted">這裡還沒有支出。付錢當下按下面「新增支出」，拍收據或手動建立都可以。</p></div>';
+    return h + '<div class="card"><p class="muted">這裡還沒有支出。付錢當下按上面「＋ 新增支出」，拍收據或手動建立都可以。</p></div>';
   }
   const days = {};
   for (const e of exps) (days[e.date] = days[e.date] || []).push(e);
@@ -585,9 +585,10 @@ function renderOverview(settle) {
       }
       seen[key].items.push(e);
     }
+    let expIdx = 0;
     for (const g of groups) {
       if (g.stop) h += '<div class="stopname">' + esc((g.stop.time || '').slice(0,5)) + ' ' + esc(g.stop.name) + '</div>';
-      for (const e of g.items) h += renderExpenseCard(e);
+      for (const e of g.items) h += renderExpenseCard(e, expIdx++);
     }
     h += '<h3>這天每個人</h3><table><tr><th>姓名</th><th>應付</th><th>已墊付</th></tr>' +
       daySettle.per.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + money(p.due) +
@@ -597,10 +598,12 @@ function renderOverview(settle) {
   }
   return h;
 }
-function renderExpenseCard(e) {
+const EXP_COLORS = ['#fff7d6','#e3f0ff','#ffe4ec','#e2f5e3','#efe4ff','#ffe9d6'];
+function renderExpenseCard(e, idx) {
   const parts = partsOf(e.id);
   const st = expenseStatus(e, parts);
-  let h = '<div class="expense" id="exp-' + e.id + '"><div class="top" data-act="toggle-expense" data-id="' + e.id + '">' +
+  const bg = EXP_COLORS[(idx || 0) % EXP_COLORS.length];
+  let h = '<div class="expense" style="background:' + bg + '" id="exp-' + e.id + '"><div class="top" data-act="toggle-expense" data-id="' + e.id + '">' +
     '<div><span class="title">' + esc((e.time || '').slice(0,5)) + ' ' + esc(e.title) + '</span>' +
     '<span class="pill grey">' + MODE_LABEL[e.mode] + '</span>' + statusPill(e, st) +
     '<div class="muted small">' + esc(memberName(e.payer_id)) + ' 墊付' +
