@@ -148,7 +148,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.34 · 2026-12-31</span>
+  <span class="badge">v1.35 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -513,6 +513,7 @@ function renderTrip() {
         '<div class="sheethead"><b style="font-size:19px">' + esc((e.time||'').slice(0,5)) + ' ' + esc(e.title) + ' 明細</b>' +
         '<button class="shrink" data-act="close-detail">關閉 ✕</button></div>' +
         '<div class="muted small">總金額 ' + money(e.total) + ' · ' + esc(memberName(e.payer_id)) + ' 墊付</div>' +
+        '<p><a href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(e.title) + '" target="_blank" rel="noopener"><button class="primary" style="width:100%">🧭 導航到「' + esc(e.title) + '」</button></a></p>' +
         renderExpenseDetail(e, parts, st) + '</div></div>';
     }
   }
@@ -552,13 +553,8 @@ function amountTooBig(e, v) { return v > maxOwnAmount(e); }
 function quickButtons(e) {
   const parts = partsOf(e.id);
   let btns = '';
-  if (e.mode === 'individual') {
-    const last = lastMyAmount('individual');
-    if (last != null && !amountTooBig(e,last)) btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="' + last + '">跟上一筆一樣 ' + money(last) + '</button>';
-  } else if (e.mode === 'mixed') {
+  if (e.mode === 'mixed') {
     btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="0">沒有加購（0元）</button>';
-    const last = lastMyAmount('mixed');
-    if (last != null && last > 0 && !amountTooBig(e,last)) btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="' + last + '">加購跟上一筆一樣 ' + money(last) + '</button>';
   }
   return btns ? '<div class="quickrow">' + btns + '</div>' : '';
 }
@@ -639,7 +635,7 @@ function renderExpenseDetail(e, parts, st) {
     h += '<div>' + recs.map(r =>
       '<figure style="margin:0 0 10px"><img style="width:100%;border-radius:12px;border:1px solid var(--line);cursor:pointer" data-receipt="' + r.id + '" alt="收據照片" data-act="view-receipt" data-id="' + r.id + '">' +
       '<figcaption>點圖放大' +
-      ((!locked() && (isAdmin() || r.uploaded_by === me))
+      ((!locked() && r.uploaded_by === me)
         ? ' · <a href="#" data-act="delete-receipt" data-id="' + r.id + '">刪除</a>' : '') +
       '</figcaption></figure>').join('') + '</div>';
   } else {
