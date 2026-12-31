@@ -82,13 +82,70 @@ th:first-child,td:first-child{text-align:left}
 .hidden{display:none!important}
 .linkbox{word-break:break-all;background:var(--warn-bg);border:1px solid var(--warn);border-radius:12px;padding:12px;font-size:14px}
 .hist{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding:7px 0}
+
+  #browserGate{position:fixed;inset:0;z-index:99;background:#f4f6f4;display:flex;align-items:center;justify-content:center;padding:20px}
+  #browserGate[hidden]{display:none}
+  #browserGate .box{background:#fff;border-radius:18px;padding:24px 18px;max-width:420px;width:100%;text-align:center}
+  #browserGate .big{font-size:26px;font-weight:800;line-height:1.5}
+  #browserGate .sub{font-size:18px;line-height:1.7;color:#5b6b60}
+  #browserGate a.primary{display:block;text-decoration:none;margin:14px 0}
 </style>
 </head>
 <body>
+<div id="browserGate" hidden><div class="box">
+  <div class="big" id="gateTitle">請用 Safari 開啟</div>
+  <p class="sub" id="gateText">這個瀏覽器沒辦法把分帳加到桌面。<br>按下面按鈕，改用 Safari 開啟同一頁。</p>
+  <a class="primary big" id="gateOpen" href="#">用 Safari 開啟</a>
+  <button class="big" id="gateCopy" type="button">複製連結</button>
+  <p class="sub" id="gateMsg"></p>
+</div></div>
+<script>
+(function(){
+  if(typeof navigator==='undefined'||typeof document==='undefined')return;
+  var ua=navigator.userAgent||'';
+  var standalone=false;
+  try{standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){}
+  if(standalone)return;
+  var isIOS=/iPhone|iPad|iPod/.test(ua);
+  var kind=null;
+  if(isIOS){
+    var nonSafari=/(CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|Line\/|FBAN|FBAV|Instagram|MicroMessenger|GSA\/|YaBrowser|DuckDuckGo|Vivaldi|Arc\/|Brave)/.test(ua)||!/Version\/[\d.]+.*Safari\//.test(ua);
+    if(nonSafari)kind='safari';
+  }else if(/Android/.test(ua)&&/Line\//.test(ua))kind='chrome';
+  if(!kind){try{sessionStorage.removeItem('tripGateRedirectAt');}catch(e){}return;}
+  function target(){
+    if(kind==='safari')return location.href.replace(/^https?:/,function(m){return m==='https:'?'x-safari-https:':'x-safari-http:';});
+    var u=new URL(location.href);
+    return 'intent://'+u.host+u.pathname+u.search+'#Intent;scheme='+u.protocol.replace(':','')+';package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(location.href)+';end';
+  }
+  var gate=document.getElementById('browserGate');
+  if(kind==='chrome'){
+    document.getElementById('gateTitle').textContent='請用 Chrome 開啟';
+    document.getElementById('gateText').innerHTML='LINE 裡面沒辦法把分帳加到桌面。<br>按下面按鈕，改用 Chrome 開啟同一頁。';
+    document.getElementById('gateOpen').textContent='用 Chrome 開啟';
+  }
+  document.getElementById('gateOpen').href=target();
+  document.getElementById('gateCopy').addEventListener('click',function(){
+    var msg=document.getElementById('gateMsg');
+    function done(ok){msg.textContent=ok?(kind==='safari'?'已複製，請貼到 Safari 開啟':'已複製，請貼到 Chrome 開啟'):'複製失敗，請長按網址列複製連結';}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(location.href).then(function(){done(true);},function(){done(false);});}
+    else done(false);
+  });
+  var last=0;
+  try{last=Number(sessionStorage.getItem('tripGateRedirectAt'))||0;}catch(e){}
+  if(Date.now()-last<15000){gate.hidden=false;}
+  else{
+    try{sessionStorage.setItem('tripGateRedirectAt',String(Date.now()));}catch(e){}
+    try{location.href=target();}catch(e){}
+    setTimeout(function(){gate.hidden=false;},900);
+  }
+})();
+</script>
+
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.21 · 2026-12-31</span>
+  <span class="badge">v1.22 · 2026-12-31</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
