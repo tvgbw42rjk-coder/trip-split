@@ -12,67 +12,80 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#f4f6f5;--card:#fff;--ink:#17211c;--muted:#61706a;--line:#dbe3df;--accent:#0b7a55;--accent-ink:#fff;--warn:#b45309;--warn-bg:#fff7e8;--bad:#b42318;--bad-bg:#fff1f0;--ok-bg:#e9f7f1;--radius:16px}
+:root{--bg:#eef3f0;--card:#fff;--ink:#17352a;--muted:#5b7267;--line:#d7e3db;--accent:#0b7a55;--accent-ink:#fff;--warn:#b45309;--warn-bg:#fff7e8;--bad:#b42318;--bad-bg:#fff1f0;--ok-bg:#e9f7f1;--radius:20px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55}
-header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:linear-gradient(180deg,#e8f2ec,#f4f7f5);min-height:100vh;color:var(--ink);font-size:16px;line-height:1.55}
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);box-shadow:0 2px 12px rgba(20,60,45,.06);padding:10px 14px;display:flex;align-items:center;gap:10px}
 header h1{font-size:19px;margin:0;flex:1}
-.badge{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.badge{background:linear-gradient(135deg,#0f8a62,#0b7a55);color:var(--accent-ink);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800;white-space:nowrap}
   .installSmall{border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
 .sync{font-size:12px;color:var(--muted);white-space:nowrap}
 main{max-width:760px;margin:0 auto;padding:14px 12px 110px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
-.card.pending{background:#fff3d6;border:2px solid var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 18px rgba(20,60,45,.08);padding:16px;margin-bottom:14px}
+.card.pending{background:#fff3d6;border:2px solid var(--warn);border-radius:20px;box-shadow:0 4px 18px rgba(180,83,9,.14)}
 .card.pending h2{color:var(--warn)}
 .card.pending .expense .title{color:var(--bad)}
 .card.pending .expense .muted{color:var(--bad);font-size:18px;font-weight:700}
 h2{font-size:18px;margin:0 0 8px}h3{font-size:16px;margin:14px 0 6px}
 .muted{color:var(--muted);font-size:14px}.small{font-size:13px}
-button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:11px;padding:9px 12px;min-height:40px;cursor:pointer}
-button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:9px 12px;min-height:40px;cursor:pointer}
+button.primary{background:linear-gradient(135deg,#0f8a62,#0b7a55);color:var(--accent-ink);border-color:#0b7a55;box-shadow:0 4px 12px rgba(11,122,85,.25)}
 button.danger{color:var(--bad);border-color:var(--bad)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.big{width:100%;font-size:17px;padding:12px}
-input,select,textarea{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);min-height:48px}
+input,select,textarea{font:inherit;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);min-height:48px}
 label{display:block;font-weight:700;margin:12px 0 5px}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row .shrink{flex:0 0 auto}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .stat{background:var(--ok-bg);border-radius:14px;padding:10px 6px;text-align:center}
 .stat span{display:block;font-size:12px;color:var(--muted)}.stat b{font-size:18px}
-.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
-.tabs.cols4{grid-template-columns:repeat(4,1fr)}
-.tabs button{min-height:38px;font-size:16px;padding:6px 4px;white-space:nowrap}
-.tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.newExpenseBtn{width:100%;background:linear-gradient(135deg,#f28c28,#e56b12);border:0;color:#fff;border-radius:16px;padding:14px;font-size:17px;font-weight:900;box-shadow:0 6px 16px rgba(229,107,18,.35);margin-bottom:14px}
+.membersBtn{width:100%;background:#fff;border:2px solid #cfdcd4;color:var(--ink);border-radius:16px;padding:14px;font-size:16px;font-weight:900;box-shadow:0 4px 14px rgba(20,60,45,.07)}
 .bottombar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
 .bottombar button{width:100%;min-height:46px;font-size:18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .chip{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;background:var(--card);cursor:pointer;min-height:44px}
-.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.pill{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font-size:12px;font-weight:700;margin-left:5px;vertical-align:1px}
+.chip.on{background:linear-gradient(135deg,#0f8a62,#0b7a55);color:var(--accent-ink);border-color:#0b7a55}
+.pill{display:inline-block;padding:5px 12px;border-radius:999px;border:1.5px solid var(--accent);color:var(--accent);background:#fff;font-size:13px;font-weight:800;margin-left:5px;vertical-align:1px}
+.pill.done{background:#0b7a55;border-color:#0b7a55;color:#fff}
 .pill.warn{border-color:var(--warn);color:var(--warn)}
 .pill.bad{border-color:var(--bad);color:var(--bad)}
 .pill.grey{border-color:var(--line);color:var(--muted)}
-.banner{border-radius:14px;padding:12px;margin-bottom:12px;font-weight:700}
+.banner{border-radius:16px;padding:12px;margin-bottom:12px;font-weight:700;box-shadow:0 3px 12px rgba(20,60,45,.07)}
 .banner.warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
 .banner.bad{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}
 .banner.ok{background:var(--ok-bg);color:var(--accent);border:1px solid var(--accent)}
-.dayhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.dayhead .total{color:var(--accent);font-weight:800;white-space:nowrap}
-.stopname{font-weight:800;margin:12px 0 4px;color:var(--muted);font-size:14px}
-.expense{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;background:#fff}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dayhead h2{font-size:18px}
+.daytotal{font-size:15px;font-weight:800;white-space:nowrap}
+.expense{border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 12px rgba(20,60,45,.06);padding:14px;margin:10px 0;background:#fff}
 .expense .top{display:flex;justify-content:space-between;gap:10px;cursor:pointer}
 .expense .title{font-weight:800}
 .expense .amt{font-weight:800;white-space:nowrap;text-align:right}
+.expcard{border:2px solid;border-radius:18px;padding:16px;margin:12px 0}
+.expcard .top{display:block}
+.expcard .cardrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.expcard .title{font-size:18px;font-weight:900}
+.expcard .amt{font-size:20px;font-weight:900}
+.expcard .pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.expcard .pills .pill{margin-left:0}
+.expcard .meta{font-size:13px;font-weight:700;margin-top:9px}
+.expcard .payerrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+.payerTag{color:#fff;border-radius:10px;padding:6px 12px;font-size:15px;font-weight:900}
+.expcard .detailLink{font-size:15px;font-weight:900;white-space:nowrap}
+.settleCard{background:linear-gradient(135deg,#e6f4ec,#d2eadc);border:2px solid #8fc7a8;border-radius:20px}
+.transferCard{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(20,60,45,.07);padding:10px 12px;margin:8px 0;font-size:15px;font-weight:800}
+.transferCard .top{display:flex;justify-content:space-between;gap:10px}
 .expense button{white-space:nowrap;padding:10px 14px}
 .quickrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .quickrow button{flex:1;white-space:nowrap;padding:10px 8px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 2px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 .seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.seg button{padding:12px 4px}.seg button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.seg button{padding:12px 4px}.seg button.on{background:linear-gradient(135deg,#0f8a62,#0b7a55);color:var(--accent-ink);border-color:#0b7a55}
 .seg small{display:block;font-weight:500;font-size:12px}
-.check{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;margin:6px 0;font-weight:700;cursor:pointer}
+.check{display:flex;align-items:center;gap:10px;padding:10px;border:1.5px solid var(--line);border-radius:14px;background:#fff;margin:6px 0;font-weight:700;cursor:pointer}
 .check input{width:24px;height:24px;min-height:0;flex:0 0 auto}
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .thumbs figure{margin:0;text-align:center}
@@ -80,10 +93,10 @@ th:first-child,td:first-child{text-align:left}
 .thumbs figcaption{font-size:12px;color:var(--muted)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
 .modal img{max-width:100%;max-height:92vh;border-radius:12px}
-.sheet{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:16px}
+.sheet{background:linear-gradient(180deg,#fbfdfc,#fff);border-radius:20px;box-shadow:0 12px 36px rgba(0,0,0,.28);max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:16px}
 .sheethead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .hidden{display:none!important}
-.linkbox{word-break:break-all;background:var(--warn-bg);border:1px solid var(--warn);border-radius:12px;padding:12px;font-size:14px}
+.linkbox{word-break:break-all;background:var(--warn-bg);border:1.5px solid var(--warn);border-radius:14px;padding:12px;font-size:14px}
 .hist{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding:7px 0}
 
   #browserGate{position:fixed;inset:0;z-index:99;background:#f4f6f4;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -148,7 +161,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.44 · 2026-12-31</span>
+  <span class="badge">v1.45 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -583,11 +596,12 @@ function startPolling() {
   });
 }
 
-function statusPill(e, st) {
-  let h = st.state === 'complete' ? '<span class="pill">已完成</span>'
+function statusPill(e, st, c) {
+  const tag = c ? ' style="border-color:' + c.border + ';color:' + c.pill + '"' : '';
+  let h = st.state === 'complete' ? '<span class="pill done">已完成</span>'
     : st.state === 'pending' ? '<span class="pill warn">待填寫</span>'
     : '<span class="pill bad">金額未對上</span>';
-  h += receiptsOf(e.id).length ? '<span class="pill grey">已附收據</span>'
+  h += receiptsOf(e.id).length ? '<span class="pill"' + tag + '>已附收據</span>'
     : '<span class="pill warn">未附收據</span>';
   return h;
 }
@@ -597,7 +611,7 @@ function renderTrip() {
   let h = '';
   h += '<p style="display:flex;align-items:center;gap:12px">' +
     (isAdmin() ? '<button data-act="back-trips">‹ 回旅程列表</button>' : '') +
-    '<b style="font-size:20px">' + esc(t.name) + '</b></p>';
+    '<b style="font-size:19px">' + esc(t.name) + '</b></p>';
   if (locked()) h += '<div class="banner warn">結算已鎖定，不能再新增或修改。' +
     (isAdmin() ? '管理者可回旅程列表解除鎖定。' : '') + '</div>';
   if (S.previewMemberId) {
@@ -605,17 +619,14 @@ function renderTrip() {
       '<span style="flex:1">正在看 <b>' + esc(S.previewName || '') + '</b> 的介面</span>' +
       '<button class="shrink" data-act="exit-preview">回管理者</button></div>';
   }
-  const showNew = !locked();
-  h += '<div class="tabs" style="grid-template-columns:repeat(' + (showNew ? 2 : 1) + ',1fr)">' +
-    '<button class="on">總覽</button>' +
-    (showNew ? '<button style="background:#e07b1f;border-color:#e07b1f;color:#fff" data-act="new-expense">新增支出</button>' : '') + '</div>';
+  if (!locked()) h += '<button class="newExpenseBtn" data-act="new-expense">新增支出</button>';
   h += renderOverview(settle) + renderSettlement(settle);
   if (isAdmin() && !members().some(m => m.is_admin)) {
     h += '<div class="banner warn">你還不在這趟的成員裡，所以不能填自己的金額。' +
       '<p><button class="primary big" data-act="add-self">把我（Max）加入成員</button></p>' +
       '如果成員清單裡已有一個是你，點「成員管理」裡他旁邊的「這是我」即可，不用重複加。</div>';
   }
-  h += '<p><button class="primary big" data-act="open-members">成員管理</button></p>';
+  h += '<p><button class="membersBtn" data-act="open-members">成員管理</button></p>';
   if (S.membersOpen) {
     h += '<div class="modal" data-act="close-members"><div class="sheet" data-sheet="1">' +
       '<div class="sheethead"><b style="font-size:19px">成員管理</b>' +
@@ -701,7 +712,7 @@ function renderOverview(settle) {
     const dayExps = days[date];
     const daySettle = computeSettlement(members(), dayExps, S.data.participants);
     h += '<div class="card"><div class="dayhead"><h2 style="margin:0">' + esc(date) +
-      ' <span style="font-size:15px;font-weight:600;color:var(--muted,#666)">· ' +
+      ' <span style="font-size:14px;font-weight:600;color:var(--muted,#666)">· ' +
       members().filter(m => m.active).map(m =>
         (isAdmin() && !m.is_admin)
           ? '<a href="#" data-act="copy-member-link" data-id="' + m.id + '" title="點姓名複製他的專屬連結">' + esc(m.name) + '</a>'
@@ -719,7 +730,6 @@ function renderOverview(settle) {
     }
     let expIdx = 0;
     for (const g of groups) {
-      if (g.stop) h += '<div class="stopname">' + esc((g.stop.time || '').slice(0,5)) + ' ' + esc(g.stop.name) + '</div>';
       for (const e of g.items) h += renderExpenseCard(e, expIdx++);
     }
     h += '<h3>這天每個人</h3><table><tr><th>姓名</th><th>應付</th><th>已墊付</th></tr>' +
@@ -730,20 +740,31 @@ function renderOverview(settle) {
   }
   return h;
 }
-const EXP_COLORS = ['#fff7d6','#e3f0ff','#ffe4ec','#e2f5e3','#efe4ff','#ffe9d6'];
+const EXP_COLORS = [
+  {bg:'linear-gradient(135deg,#fff3c4,#ffe9a8)', border:'#f0c94e', dark:'#8a6100', pill:'#7a5b00'},
+  {bg:'linear-gradient(135deg,#dceeff,#c4e0ff)', border:'#7fb2ea', dark:'#1d4e89', pill:'#1d4e89'},
+  {bg:'linear-gradient(135deg,#ffe0ea,#ffc9da)', border:'#f08bb0', dark:'#9d2450', pill:'#9d2450'},
+  {bg:'linear-gradient(135deg,#dcf3e2,#c2e9cf)', border:'#7fc493', dark:'#17663f', pill:'#17663f'},
+  {bg:'linear-gradient(135deg,#ece1ff,#dcc9ff)', border:'#b394ea', dark:'#55308f', pill:'#55308f'},
+  {bg:'linear-gradient(135deg,#ffe7d1,#ffd3ac)', border:'#efa25e', dark:'#96490a', pill:'#96490a'}];
 function renderExpenseCard(e, idx) {
   const parts = partsOf(e.id);
   const st = expenseStatus(e, parts);
-  const bg = EXP_COLORS[(idx || 0) % EXP_COLORS.length];
-  let h = '<div class="expense" style="background:' + bg + '" id="exp-' + e.id + '"><div class="top" data-act="toggle-expense" data-id="' + e.id + '">' +
-    '<div><span class="title">' + esc((e.time || '').slice(0,5)) + ' ' + esc(e.title) + '</span>' +
-    '<span class="pill grey">' + MODE_LABEL[e.mode] + '</span>' + statusPill(e, st) +
-    '<div class="muted small">' + esc(memberName(e.payer_id)) + ' 墊付' +
-    (e.creator_id && e.creator_id !== e.payer_id ? ' · ' + esc(memberName(e.creator_id)) + ' 建立' : '') +
-    (st.state === 'pending' ? ' · 已填 ' + money(st.filledSum) + '，' + (st.diff >= 0 ? '還差 ' + money(st.diff) : '超出 ' + money(-st.diff)) + '，' + st.unfilled + ' 人未填' : '') +
-    (st.state === 'mismatch' ? ' · ' + (st.diff > 0 ? '還差 ' + money(st.diff) + ' 未分配' : '超出 ' + money(-st.diff)) : '') +
-    '</div></div><div class="amt">' + money(e.total) + '<div class="muted small">' +
-    '明細 ›' + '</div></div></div>';
+  const c = EXP_COLORS[(idx || 0) % EXP_COLORS.length];
+  const metaParts = [];
+  if (e.creator_id && e.creator_id !== e.payer_id) metaParts.push(esc(memberName(e.creator_id)) + ' 建立');
+  if (st.state === 'pending') metaParts.push('已填 ' + money(st.filledSum) + '，' + (st.diff >= 0 ? '還差 ' + money(st.diff) : '超出 ' + money(-st.diff)) + '，' + st.unfilled + ' 人未填');
+  if (st.state === 'mismatch') metaParts.push(st.diff > 0 ? '還差 ' + money(st.diff) + ' 未分配' : '超出 ' + money(-st.diff));
+  let h = '<div class="expense expcard" style="background:' + c.bg + ';border-color:' + c.border + '" id="exp-' + e.id + '">' +
+    '<div class="top" data-act="toggle-expense" data-id="' + e.id + '">' +
+    '<div class="cardrow"><span class="title">' + esc((e.time || '').slice(0,5)) + ' ' + esc(e.title) + '</span>' +
+    '<span class="amt">' + money(e.total) + '</span></div>' +
+    '<div class="pills"><span class="pill" style="border-color:' + c.border + ';color:' + c.pill + '">' +
+    MODE_LABEL[e.mode] + '</span>' + statusPill(e, st, c) + '</div>' +
+    (metaParts.length ? '<div class="meta" style="color:' + c.dark + '">' + metaParts.join(' · ') + '</div>' : '') +
+    '<div class="payerrow"><span class="payerTag" style="background:' + c.dark + '">' +
+    esc(memberName(e.payer_id)) + ' 墊付</span>' +
+    '<span class="detailLink" style="color:' + c.dark + '">明細 ›</span></div></div>';
   return h + '</div>';
 }
 function renderExpenseDetail(e, parts, st) {
@@ -754,7 +775,7 @@ function renderExpenseDetail(e, parts, st) {
   if (e.mode === 'equal') h += '<p class="muted small">平分，餘數由 ' +
     esc(memberName(e.remainder_member_id)) + ' 吸收。</p>';
   const canSetAll = !locked() && e.mode !== 'equal' && (isAdmin() || e.payer_id === me);
-  h += '<div style="background:#cfe2f7;border:1.5px solid #4a86c8;border-radius:14px;padding:2px 12px;margin:10px 0">';
+  h += '<div style="background:linear-gradient(135deg,#dceeff,#cfe2f7);border:2px solid #4a86c8;border-radius:18px;box-shadow:0 3px 12px rgba(74,134,200,.18);padding:2px 12px;margin:10px 0">';
   if (canSetAll) h += '<p style="margin:10px 0 2px"><b>每人' +
     (e.mode === 'mixed' ? '加購' : '應付') + '（墊付者可直接填）</b></p>';
   h += '<table><tr><th>姓名</th><th>' + (e.mode === 'mixed' ? '公共分攤' : '應付') + '</th>' +
@@ -811,7 +832,7 @@ function renderExpenseDetail(e, parts, st) {
   h += '<h3>收據照片（' + recs.length + ' 張）</h3>';
   if (recs.length) {
     h += '<div>' + recs.map(r =>
-      '<figure style="margin:0 0 10px"><img style="width:100%;border-radius:12px;border:1px solid var(--line);cursor:pointer" data-receipt="' + r.id + '" alt="收據照片" data-act="view-receipt" data-id="' + r.id + '">' +
+      '<figure style="margin:0 0 10px"><img style="width:100%;border-radius:16px;border:1px solid var(--line);box-shadow:0 3px 12px rgba(20,60,45,.1);cursor:pointer" data-receipt="' + r.id + '" alt="收據照片" data-act="view-receipt" data-id="' + r.id + '">' +
       '<figcaption>點圖放大' +
       ((!locked() && r.uploaded_by === me)
         ? ' · <a href="#" data-act="delete-receipt" data-id="' + r.id + '">刪除</a>' : '') +
@@ -819,8 +840,8 @@ function renderExpenseDetail(e, parts, st) {
   } else {
     h += '<p class="muted small">未附收據' + (e.no_receipt ? '（建立時已註明無收據）' : '') + '。</p>';
   }
-  h += '<div style="background:#fdf0e2;border:1.5px solid #e07b24;border-radius:14px;padding:12px;margin:10px 0">' +
-    (/^https?:\/\//.test(e.nav_place || '') ? '<p style="margin-top:0"><a href="' + esc(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:#e07b24;color:#fff;border-color:#e07b24">🧭 導航' + (isGpsNavUrl(e.nav_place) ? '（照片位置）' : '') + '</button></a></p>' : '') +
+  h += '<div style="background:linear-gradient(135deg,#fdf0e2,#ffe7d1);border:2px solid #e07b24;border-radius:18px;box-shadow:0 3px 12px rgba(224,123,36,.16);padding:12px;margin:10px 0">' +
+    (/^https?:\/\//.test(e.nav_place || '') ? '<p style="margin-top:0"><a href="' + esc(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:linear-gradient(135deg,#f28c28,#e56b12);color:#fff;border:0;border-radius:14px;box-shadow:0 4px 12px rgba(229,107,18,.3)">🧭 導航' + (isGpsNavUrl(e.nav_place) ? '（照片位置）' : '') + '</button></a></p>' : '') +
     '<div class="row"><input id="navPlace-' + e.id + '" placeholder="貼上導航連結" value="' + esc(/^https?:\/\//.test(e.nav_place || '') ? e.nav_place : '') + '"><button data-act="save-nav-place" data-id="' + e.id + '">存連結</button></div></div>';
   if (!locked() && recs.length < 6) {
     h += '<label class="check" style="justify-content:center">＋ 拍收據或從相簿選' +
@@ -862,7 +883,7 @@ function historyLabel(x) {
   }
 }
 function renderSettlement(settle) {
-  let h = '<div class="card"><h2>全程結算</h2>' +
+  let h = '<div class="card settleCard"><h2>全程結算</h2>' +
     '<p class="muted small">只算已完成（金額對上）的支出，未完成的不混進來。</p>' +
     '<table><tr><th>姓名</th><th>應付</th><th>已墊付</th><th>差額</th></tr>' +
     settle.per.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + money(p.due) + '</td><td>' +
@@ -870,7 +891,7 @@ function renderSettlement(settle) {
         : p.balance < 0 ? '應付 ' + money(-p.balance) : '已結清') + '</td></tr>').join('') +
     '</table><h3>最後這樣結清</h3>';
   h += settle.transfers.length
-    ? settle.transfers.map(t => '<div class="expense"><div class="top"><div>' +
+    ? settle.transfers.map(t => '<div class="transferCard"><div class="top"><div>' +
         esc(t.from) + ' → ' + esc(t.to) +
         ((members().find(m => m.id === t.to_id) || {}).pay_info
           ? '<div class="muted small">收款：' + esc(members().find(m => m.id === t.to_id).pay_info) + '</div>' : '') +
@@ -878,7 +899,7 @@ function renderSettlement(settle) {
     : '<p class="muted">不用再轉帳，已結清。</p>';
   if (settle.incomplete.length) {
     h += '<h3>尚未完成（未列入結算）</h3>' + settle.incomplete.map(x =>
-      '<div class="expense"><div class="top" data-act="goto-expense" data-id="' + x.expense.id + '">' +
+      '<div class="transferCard"><div class="top" data-act="goto-expense" data-id="' + x.expense.id + '">' +
       '<div>' + esc(x.expense.date) + ' ' + esc(x.expense.title) +
       '<span class="pill ' + (x.status.state === 'mismatch' ? 'bad' : 'warn') + '">' + x.status.label + '</span></div>' +
       '<div class="amt">' + money(x.expense.total) + '</div></div></div>').join('');
