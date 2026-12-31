@@ -140,8 +140,8 @@ test('overview renders mock day, token cleaned from URL, badge visible', async (
   const app = makeApp(fixture());
   await sleep(80);
   const text = app.doc.body.textContent;
-  assert.match(text, /v1\.44 · 2026-12-31/);
-  assert.match(text, /宜蘭出遊/); assert.match(text, /總覽/);
+  assert.match(text, /v1\.45 · 2026-12-31/);
+  assert.match(text, /宜蘭出遊/); assert.doesNotMatch(text, /總覽/); assert.match(text, /新增支出/); assert.ok(app.doc.querySelector('.newExpenseBtn')); assert.ok(app.doc.querySelector('.payerTag')); assert.ok(app.doc.querySelector('.settleCard')); assert.ok(app.doc.querySelector('.membersBtn'));
   assert.match(text, /\$8,440/);
   assert.match(text, /午餐火鍋/);
   assert.match(text, /混合/);
@@ -262,7 +262,7 @@ test('detail: GPS nav orange button to photo coords, paste-link fallback stays',
   app.dom.window.close();
 });
 
-test('v1.44 admin: manage on trip list, members modal, preview member view', async () => {
+test('v1.45 admin: manage on trip list, members modal, preview member view', async () => {
   const data = fixture();
   data.me = {role:'admin', member_id:'m1', trip_id:null, member_name:'Max'};
   data.members[0].is_admin = true;

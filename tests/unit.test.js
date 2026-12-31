@@ -183,13 +183,14 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.44 · 2026-12-31/);
+  assert.match(html, /v1\.45 · 2026-12-31/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
   assert.match(html, /tesseract\.js@5\.1\.0/);
   assert.match(html, /EXP_COLORS/); // 每筆支出不同底色
-  assert.match(html, /class="tabs/); // 總覽/結算/成員在上方切換
+  assert.doesNotMatch(html, /class="tabs|>總覽<\/button>|stopname/); // v1.45 總覽按鈕與重複時間小標拿掉
+  assert.match(html, /newExpenseBtn/); assert.match(html, /linear-gradient\(135deg,#f28c28,#e56b12\)/); assert.match(html, /linear-gradient\(180deg,#e8f2ec,#f4f7f5\)/); assert.match(html, /payerTag/); assert.match(html, /#fff3c4,#ffe9a8/); assert.match(html, /#dceeff,#c4e0ff/); assert.match(html, /#8a6100/); assert.match(html, /#1d4e89/); assert.match(html, /settleCard/); assert.match(html, /#e6f4ec,#d2eadc/); assert.match(html, /transferCard/); assert.match(html, /membersBtn/); assert.match(html, /pill done/);
   assert.match(html, /toggle-new-trip/); // 建立新旅程收進綠色按鈕
   assert.match(html, /add-self/); // 管理者自動是成員，不用另外填自己
   assert.doesNotMatch(html, /旅程管理|renderManage/); // v1.44 管理整併到旅程列表，總覽不再出現
