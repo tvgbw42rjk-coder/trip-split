@@ -18,6 +18,7 @@ body{margin:0;font-family:system-ui,-apple-system,"PingFang TC","Microsoft Jheng
 header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
 header h1{font-size:19px;margin:0;flex:1}
 .badge{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+  .installSmall{border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
 .sync{font-size:12px;color:var(--muted);white-space:nowrap}
 main{max-width:760px;margin:0 auto;padding:14px 12px 110px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
@@ -145,7 +146,8 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.22 · 2026-12-31</span>
+  <span class="badge">v1.23 · 2026-12-31</span>
+  <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -385,10 +387,7 @@ function isStandalone() {
   try { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone; }
   catch (e) { return false; }
 }
-function installButton() {
-  if (isStandalone()) return '';
-  return '<p><button class="big" data-act="install-home">加入桌面</button></p>';
-}
+if (isStandalone()) { const ib = document.getElementById('installSmall'); if (ib) ib.style.display = 'none'; }
 async function installHome() {
   if (deferredInstall) {
     deferredInstall.prompt();
@@ -409,7 +408,7 @@ function renderNoToken() {
     (S.error ? '<div class="banner bad">' + esc(S.error) + '</div>' : '') +
     '<p class="muted">請用管理者給你的專屬連結開啟。每個人一條連結，點開就知道你是誰，不用註冊、不用密碼。</p>' +
     '<label>或貼上你的連結</label><input id="pasteLink" placeholder="貼上完整連結">' +
-    '<p><button class="primary big" data-act="paste-token">用這條連結進入</button></p>' + installButton() + '</div>';
+    '<p><button class="primary big" data-act="paste-token">用這條連結進入</button></p>' + '</div>';
 }
 async function loadTrips() {
   S.trips = await rpc('trip_admin_list_trips', {p_token: TOKEN});
@@ -427,7 +426,7 @@ function renderAdminTrips() {
     '<div class="amt">開啟 ›</div></div></div>').join('');
   const showForm = S.showNewTrip || !(S.trips || []).length;
   $('#app').innerHTML =
-    '<div class="card"><h2>我的旅程（管理者）</h2>' + installButton() +
+    '<div class="card"><h2>我的旅程（管理者）</h2>' +
     (rows || '<p class="muted">還沒有旅程，先建立一趟。</p>') + '</div>' +
     (showForm ?
       '<div class="card" id="newTripCard"><h2>建立新旅程</h2>' +
@@ -542,23 +541,8 @@ function renderMyPending() {
   }
   return h + '</div>';
 }
-function renderHomeBanner() {
-  try {
-    if (localStorage.getItem('tripSplitHomeDismissed')) return '';
-    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return '';
-    if (window.navigator.standalone) return '';
-  } catch (e) {}
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-  const how = ios
-    ? '用 Safari 開啟後，點下面分享按鈕 →「加入主畫面」'
-    : '點瀏覽器右上角選單 →「加入主畫面」或「安裝應用程式」';
-  return '<div class="banner ok">把分帳加到手機桌面，之後點圖示就進來，不用回 LINE 翻連結。<br>' +
-    '<span class="small">' + how + '。在 LINE 裡點開時，先用瀏覽器開啟再加入。</span>' +
-    '<p style="margin:8px 0 0"><button class="primary" data-act="install-home">加入桌面</button> ' +
-    '<button data-act="dismiss-home">知道了，不再顯示</button></p></div>';
-}
 function renderOverview(settle) {
-  let h = renderHomeBanner() + renderMyPending();
+  let h = renderMyPending();
   const exps = filteredExpenses();
   if (!exps.length) {
     return h + '<div class="card"><p class="muted">這裡還沒有支出。付錢當下按下面「新增支出」，拍收據或手動建立都可以。</p></div>';
