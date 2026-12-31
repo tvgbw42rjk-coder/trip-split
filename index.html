@@ -148,7 +148,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.33 · 2026-12-31</span>
+  <span class="badge">v1.34 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -632,6 +632,23 @@ function renderExpenseCard(e, idx) {
 function renderExpenseDetail(e, parts, st) {
   const me = myId();
   let h = '<div style="margin-top:10px">';
+  // receipts
+  const recs = receiptsOf(e.id);
+  h += '<h3>收據照片（' + recs.length + ' 張）</h3>';
+  if (recs.length) {
+    h += '<div>' + recs.map(r =>
+      '<figure style="margin:0 0 10px"><img style="width:100%;border-radius:12px;border:1px solid var(--line);cursor:pointer" data-receipt="' + r.id + '" alt="收據照片" data-act="view-receipt" data-id="' + r.id + '">' +
+      '<figcaption>點圖放大' +
+      ((!locked() && (isAdmin() || r.uploaded_by === me))
+        ? ' · <a href="#" data-act="delete-receipt" data-id="' + r.id + '">刪除</a>' : '') +
+      '</figcaption></figure>').join('') + '</div>';
+  } else {
+    h += '<p class="muted small">未附收據' + (e.no_receipt ? '（建立時已註明無收據）' : '') + '。</p>';
+  }
+  if (!locked() && recs.length < 6) {
+    h += '<label class="check" style="justify-content:center">＋ 拍收據或從相簿選' +
+      '<input type="file" accept="image/*" class="hidden" data-receipt-input="' + e.id + '"></label>';
+  }
   if (e.mode === 'mixed') h += '<p class="muted small">公共 ' + money(e.shared_amount) +
     ' 平分（餘數由 ' + esc(memberName(e.remainder_member_id)) + ' 吸收）＋各自加購。</p>';
   if (e.mode === 'equal') h += '<p class="muted small">平分，餘數由 ' +
@@ -674,25 +691,8 @@ function renderExpenseDetail(e, parts, st) {
       '<p class="muted small">你只能改自己的金額，別人的只能看。</p>';
   }
   if (e.note) h += '<p class="small">備註：' + esc(e.note) + '</p>';
-  // receipts
-  const recs = receiptsOf(e.id);
-  h += '<h3>收據照片（' + recs.length + ' 張）</h3>';
-  if (recs.length) {
-    h += '<div class="thumbs">' + recs.map(r =>
-      '<figure><img data-receipt="' + r.id + '" alt="收據照片" data-act="view-receipt" data-id="' + r.id + '">' +
-      '<figcaption>點圖放大' +
-      ((!locked() && (isAdmin() || r.uploaded_by === me))
-        ? ' · <a href="#" data-act="delete-receipt" data-id="' + r.id + '">刪除</a>' : '') +
-      '</figcaption></figure>').join('') + '</div>';
-  } else {
-    h += '<p class="muted small">未附收據' + (e.no_receipt ? '（建立時已註明無收據）' : '') + '。</p>';
-  }
-  if (!locked() && recs.length < 6) {
-    h += '<label class="check" style="justify-content:center">＋ 拍收據或從相簿選' +
-      '<input type="file" accept="image/*" class="hidden" data-receipt-input="' + e.id + '"></label>';
-  }
   // edit/delete
-  if (!locked() && (isAdmin() || e.creator_id === me)) {
+  if (!locked() && e.creator_id === me) {
     h += '<div class="row" style="margin-top:10px">' +
       '<button data-act="edit-expense" data-id="' + e.id + '">修改這筆</button>' +
       '<button class="danger" data-act="delete-expense" data-id="' + e.id + '">刪除這筆</button></div>';
