@@ -140,7 +140,7 @@ test('overview renders mock day, token cleaned from URL, badge visible', async (
   const app = makeApp(fixture());
   await sleep(80);
   const text = app.doc.body.textContent;
-  assert.match(text, /v1\.47 · 2026-12-31/);
+  assert.match(text, /v1\.48 · 2026-12-31/);
   assert.match(text, /宜蘭出遊/); assert.doesNotMatch(text, /總覽/); assert.match(text, /新增支出/); assert.ok(app.doc.querySelector('.newExpenseBtn')); assert.ok(app.doc.querySelector('.payerTag')); assert.ok(app.doc.querySelector('.settleCard')); assert.ok(app.doc.querySelector('.membersBtn'));
   assert.match(text, /\$8,440/);
   assert.match(text, /午餐火鍋/);

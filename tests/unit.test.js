@@ -146,9 +146,9 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
   const sql = fs.readFileSync(path.join(root, 'setup.sql'), 'utf8');
   const tables = [...sql.matchAll(/create table if not exists public\.(\w+)/g)].map(m => m[1]);
   assert.deepStrictEqual(tables.sort(),
-    ['trip_admin','trip_expenses','trip_history','trip_members','trip_participants',
+    ['trip_admin','trip_expenses','trip_history','trip_line_bindings','trip_members','trip_participants',
      'trip_receipts','trip_stops','trips'].sort());
-  assert.strictEqual((sql.match(/enable row level security/g) || []).length, 8);
+  assert.strictEqual((sql.match(/enable row level security/g) || []).length, 9);
   assert.doesNotMatch(sql, /create policy/i);
   assert.doesNotMatch(sql, /grant\s+(select|insert|update|delete|all)\s+on\s+(table\s+)?public\./i);
   assert.match(sql, /grant execute on function/);
@@ -183,7 +183,7 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.47 · 2026-12-31/);
+  assert.match(html, /v1\.48 · 2026-12-31/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
