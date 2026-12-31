@@ -183,7 +183,7 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.43 · 2026-12-31/);
+  assert.match(html, /v1\.44 · 2026-12-31/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
@@ -192,10 +192,12 @@ test('index.html: version badge, no service key, token cleaned from URL', () => 
   assert.match(html, /class="tabs/); // 總覽/結算/成員在上方切換
   assert.match(html, /toggle-new-trip/); // 建立新旅程收進綠色按鈕
   assert.match(html, /add-self/); // 管理者自動是成員，不用另外填自己
-  assert.match(html, /renderManage/); // 旅程管理獨立管理頁，不跟成員混
+  assert.doesNotMatch(html, /旅程管理|renderManage/); // v1.44 管理整併到旅程列表，總覽不再出現
+  assert.match(html, /toggle-manage-trip/); assert.match(html, /管理此旅程/);
+  assert.match(html, /open-members/); assert.match(html, /close-members/); assert.match(html, />成員管理</);
   assert.match(html, /EXP_COLORS/); // 每筆支出不同底色
   assert.doesNotMatch(html, /在這天新增支出/); // 不跟下欄新增重複
-  assert.match(html, /複製他的連結/); assert.doesNotMatch(html, /members:成員/); assert.match(html, /copy-member-link/); assert.match(html, /preview-member/); assert.match(html, /正在看/); assert.match(html, /回管理者/); assert.match(html, /存每人金額/); assert.match(html, /trip_set_amounts/); assert.match(html, /renderOverview\(settle\) \+ renderSettlement\(settle\) \+ renderMembers\(\)/);
+  assert.match(html, /複製他的連結/); assert.doesNotMatch(html, /members:成員/); assert.match(html, /copy-member-link/); assert.match(html, /preview-member/); assert.match(html, /正在看/); assert.match(html, /回管理者/); assert.match(html, /存每人金額/); assert.match(html, /trip_set_amounts/); assert.match(html, /renderOverview\(settle\) \+ renderSettlement\(settle\)/); assert.match(html, /data-act="open-members">成員管理/); { const d = html.slice(html.indexOf('function renderExpenseDetail'), html.indexOf('function historyLabel')); assert.ok(d.indexOf('存每人金額') < d.indexOf('收據照片'), '每人應付在照片前'); assert.ok(d.indexOf('收據照片') < d.indexOf('貼上導航連結')); assert.ok(d.indexOf('貼上導航連結') < d.indexOf('拍收據或從相簿選')); }
   assert.match(html, /填寫金額/); assert.doesNotMatch(html, /待我填寫/); assert.match(html, /自己輸入負擔金額/); assert.match(html, /card pending/); assert.match(html, /加入桌面/); assert.match(html, /ocr-qty/); assert.ok(T.parseOcrItems('牛肉麵 180\n滷蛋 20\n合計 200').length === 2); assert.match(html, /beforeinstallprompt/); assert.match(html, /x-safari-https/); assert.match(html, /intent:\/\//); assert.match(html, /browserGate/); assert.match(html, /manifest\.json/); assert.doesNotMatch(html, /我沒參與/); assert.doesNotMatch(html, /你負擔多少/); assert.doesNotMatch(html, /填完就消失/); assert.doesNotMatch(html, /平分我那份/);
   assert.doesNotMatch(html, /複製提醒文字/); assert.doesNotMatch(html, /<label>項目<\/label>/); assert.doesNotMatch(html, /fDate/); assert.doesNotMatch(html, /筆還沒完成/); assert.match(html, /<label>地點<\/label>/); assert.match(html, /tripDateDefault/); assert.doesNotMatch(html, /fCategory/); assert.doesNotMatch(html, /<label>類別<\/label>/); assert.doesNotMatch(html, /fRemainder/); assert.doesNotMatch(html, /settlement:結算/); assert.doesNotMatch(html, /manage:管理/); assert.doesNotMatch(html, /data-act="filter"/); assert.match(html, /我的收款資訊/);
   assert.match(html, /mode: expense \? expense\.mode : 'equal'/); assert.match(html, /停用此成員/); assert.doesNotMatch(html, />產生新連結</);

@@ -140,7 +140,7 @@ test('overview renders mock day, token cleaned from URL, badge visible', async (
   const app = makeApp(fixture());
   await sleep(80);
   const text = app.doc.body.textContent;
-  assert.match(text, /v1\.43 · 2026-12-31/);
+  assert.match(text, /v1\.44 · 2026-12-31/);
   assert.match(text, /宜蘭出遊/); assert.match(text, /總覽/);
   assert.match(text, /\$8,440/);
   assert.match(text, /午餐火鍋/);
@@ -148,6 +148,11 @@ test('overview renders mock day, token cleaned from URL, badge visible', async (
   assert.doesNotMatch(app.window.location.search, /t=/);
   assert.strictEqual(app.window.localStorage.getItem('tripSplitToken'),
     'MEMBER-TOKEN-1234567890');
+  assert.doesNotMatch(app.doc.querySelector('#app').textContent, /旅程管理|加入成員/);
+  click(app, '[data-act="open-members"]'); await sleep(20);
+  const msheet = app.doc.querySelector('.sheet').textContent;
+  assert.doesNotMatch(msheet, /複製他的連結|看他的介面|停用此成員|加入成員/);
+  assert.match(msheet, /我的收款資訊/);
   app.dom.window.close();
 });
 
@@ -176,6 +181,10 @@ test('create expense in each mode via form, own amount only', async () => {
   const newId = data.expenses[data.expenses.length - 1].id;
   click(app, '[data-act="toggle-expense"][data-id="' + newId + '"]'); await sleep(20);
   assert.match(app.doc.body.textContent, /關閉/);
+  { const sheet = app.doc.querySelector('.sheet').textContent;
+    assert.ok(sheet.indexOf('存每人金額') < sheet.indexOf('收據照片'),
+      '每人應付在菜單照片最上面');
+    assert.ok(sheet.indexOf('收據照片') < sheet.indexOf('拍收據或從相簿選')); }
   // payer (m1) fills everyone's amount in the blue block at once
   app.doc.querySelector('#amt-' + newId + '-m1').value = '250';
   app.doc.querySelector('#amt-' + newId + '-m2').value = '300';
@@ -253,34 +262,86 @@ test('detail: GPS nav orange button to photo coords, paste-link fallback stays',
   app.dom.window.close();
 });
 
-test('v1.43 admin: no members tab, date names copy fixed link, preview member view', async () => {
+test('v1.44 admin: manage on trip list, members modal, preview member view', async () => {
   const data = fixture();
   data.me = {role:'admin', member_id:'m1', trip_id:null, member_name:'Max'};
   data.members[0].is_admin = true;
   const app = makeApp(data);
   await sleep(80);
+  // trip list: management merged here, beside create-new-trip
+  let text = app.doc.querySelector('#app').textContent;
+  assert.match(text, /管理此旅程/);
+  assert.match(text, /建立新旅程/);
+  assert.doesNotMatch(text, /儲存名稱與日期/);
+  click(app, '[data-act="toggle-manage-trip"][data-id="t1"]');
+  await sleep(20);
+  text = app.doc.querySelector('#app').textContent;
+  assert.match(text, /儲存名稱與日期/);
+  assert.match(text, /鎖定結算/);
+  assert.match(text, /封存旅程/);
+  assert.match(text, /刪除整趟旅程/);
+  app.doc.querySelector('#tripName-t1').value = '宜蘭出遊改名';
+  click(app, '[data-act="save-trip"][data-id="t1"]');
+  await sleep(60);
+  const upd = app.calls.filter(c => c.name === 'trip_admin_update_trip').pop();
+  assert.strictEqual(upd.body.p_trip_id, 't1');
+  assert.strictEqual(upd.body.p_patch.name, '宜蘭出遊改名');
+  click(app, '[data-act="toggle-lock"][data-id="t1"]'); await sleep(60);
+  assert.deepStrictEqual(
+    app.calls.filter(c => c.name === 'trip_admin_update_trip').pop().body.p_patch,
+    {locked:true});
+  click(app, '[data-act="toggle-archive"][data-id="t1"]'); await sleep(60);
+  assert.deepStrictEqual(
+    app.calls.filter(c => c.name === 'trip_admin_update_trip').pop().body.p_patch,
+    {archived:true});
+  // open trip: no management block, one members button after settlement
   click(app, '[data-act="open-trip"][data-id="t1"]');
   await sleep(60);
-  const text = app.doc.querySelector('#app').textContent;
-  assert.doesNotMatch(text, /成員頁/);
+  text = app.doc.querySelector('#app').textContent;
   assert.ok(!app.doc.querySelector('[data-act="tab"]'), 'no tab buttons');
   assert.match(text, /2026-12-30 · Max、小明、小華、阿玲/);
-  assert.match(text, /旅程管理/); // at bottom of overview
-  assert.ok(text.indexOf('全程結算') < text.indexOf('旅程管理'));
+  assert.doesNotMatch(text, /旅程管理|加入成員|複製他的連結|我的收款資訊/);
+  assert.ok(text.indexOf('全程結算') < text.indexOf('成員管理'));
   // click member name by date -> copies fixed link
   click(app, '.dayhead [data-act="copy-member-link"][data-id="m2"]');
   await sleep(60);
   assert.match(app.getCopied(), /\?t=FIXED-MEMBER-TOKEN-123/);
-  // preview as 小明
-  click(app, '[data-act="preview-member"][data-id="m2"]');
+  // members modal: list -> add member -> my pay info
+  click(app, '[data-act="open-members"]');
+  await sleep(20);
+  const sheet = app.doc.querySelector('.sheet').textContent;
+  assert.match(sheet, /複製他的連結/);
+  assert.match(sheet, /看他的介面/);
+  assert.match(sheet, /停用此成員/);
+  assert.ok(sheet.indexOf('複製他的連結') < sheet.indexOf('加入成員'));
+  assert.ok(sheet.indexOf('加入成員') < sheet.indexOf('我的收款資訊'));
+  app.doc.querySelector('#newMemberName').value = '阿哲';
+  click(app, '.sheet [data-act="add-member"]'); await sleep(80);
+  assert.ok(app.doc.querySelector('.sheet'), 'modal stays open after add member');
+  assert.match(app.doc.querySelector('.sheet').textContent, /阿哲 的專屬連結/);
+  app.doc.querySelector('#myPayInfo').value = '玉山 808 123';
+  click(app, '.sheet [data-act="save-pay-info"]'); await sleep(60);
+  assert.ok(app.calls.some(c => c.name === 'trip_update_my_pay_info'));
+  assert.ok(app.doc.querySelector('.sheet'), 'modal stays open after pay info');
+  // preview as 小明 from modal; modal closes, member view has no admin actions
+  click(app, '.sheet [data-act="preview-member"][data-id="m2"]');
   await sleep(60);
   assert.match(app.doc.querySelector('#app').textContent, /正在看 小明 的介面/);
   assert.doesNotMatch(app.doc.querySelector('#app').textContent, /旅程管理/);
   const gt = app.calls.filter(c => c.name === 'trip_get_trip').pop();
   assert.strictEqual(gt.body.p_as_member_id, 'm2');
+  click(app, '[data-act="open-members"]');
+  await sleep(20);
+  const psheet = app.doc.querySelector('.sheet').textContent;
+  assert.doesNotMatch(psheet, /複製他的連結|看他的介面|停用此成員|加入成員/);
+  assert.match(psheet, /我的收款資訊/);
+  click(app, '.sheet button[data-act="close-members"]');
+  await sleep(20);
+  assert.ok(!app.doc.querySelector('.sheet'), 'members modal closed');
   click(app, '[data-act="exit-preview"]');
   await sleep(60);
   assert.doesNotMatch(app.doc.querySelector('#app').textContent, /正在看/);
-  assert.match(app.doc.querySelector('#app').textContent, /旅程管理/);
+  assert.doesNotMatch(app.doc.querySelector('#app').textContent, /旅程管理/);
+  assert.match(app.doc.querySelector('#app').textContent, /成員管理/);
   app.dom.window.close();
 });
