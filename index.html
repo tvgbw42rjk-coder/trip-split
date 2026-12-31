@@ -146,7 +146,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.31 · 2026-12-31</span>
+  <span class="badge">v1.32 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -1141,7 +1141,7 @@ document.addEventListener('click', async ev => {
     }
     else if (act === 'quick-fill') {
       const v = parseInt(ev.currentTarget.getAttribute('data-val'), 10);
-      await rpc('trip_update_my_amount', {p_token: TOKEN, p_expense_id:id, p_amount:v});
+      await rpc('trip_update_my_amount', {p_token: TOKEN, p_expense_id:id, p_value:v});
       await loadTrip();
     }
     else if (act === 'open-detail') {
@@ -1152,7 +1152,7 @@ document.addEventListener('click', async ev => {
     else if (act === 'save-pending') {
       const v = parseInt(document.getElementById('pendAmt-' + id).value, 10);
       if (isNaN(v) || v < 0) return alert('請輸入正確金額（沒有也要填 0）');
-      await rpc('trip_update_my_amount', {p_token: TOKEN, p_expense_id:id, p_amount:v});
+      await rpc('trip_update_my_amount', {p_token: TOKEN, p_expense_id:id, p_value:v});
       await loadTrip();
     }
     else if (act === 'copy-reminder') {
