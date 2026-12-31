@@ -116,7 +116,7 @@ test('overview renders mock day, token cleaned from URL, badge visible', async (
   const app = makeApp(fixture());
   await sleep(80);
   const text = app.doc.body.textContent;
-  assert.match(text, /v1\.32 · 2026-12-31/);
+  assert.match(text, /v1\.33 · 2026-12-31/);
   assert.match(text, /宜蘭出遊/); assert.match(text, /總覽/);
   assert.match(text, /\$8,440/);
   assert.match(text, /午餐火鍋/);
@@ -150,6 +150,8 @@ test('create expense in each mode via form, own amount only', async () => {
 
   // fill own amount on the pending expense detail (already open)
   const newId = data.expenses[data.expenses.length - 1].id;
+  click(app, '[data-act="toggle-expense"][data-id="' + newId + '"]'); await sleep(20);
+  assert.match(app.doc.body.textContent, /關閉/);
   app.doc.querySelector('#myAmt-' + newId).value = '250';
   click(app, '[data-act="save-my-amount"]'); await sleep(60);
   const upd = app.calls.filter(c => c.name === 'trip_update_my_amount').pop();
