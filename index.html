@@ -148,7 +148,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.35 · 2026-12-31</span>
+  <span class="badge">v1.36 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -513,12 +513,12 @@ function renderTrip() {
         '<div class="sheethead"><b style="font-size:19px">' + esc((e.time||'').slice(0,5)) + ' ' + esc(e.title) + ' 明細</b>' +
         '<button class="shrink" data-act="close-detail">關閉 ✕</button></div>' +
         '<div class="muted small">總金額 ' + money(e.total) + ' · ' + esc(memberName(e.payer_id)) + ' 墊付</div>' +
-        '<p><a href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(e.title) + '" target="_blank" rel="noopener"><button class="primary" style="width:100%">🧭 導航到「' + esc(e.title) + '」</button></a></p>' +
+        (e.nav_place ? '<p><a href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:#e07b24;color:#fff;border-color:#e07b24">🧭 導航到「' + esc(e.nav_place) + '」</button></a></p>' : '') +
         renderExpenseDetail(e, parts, st) + '</div></div>';
     }
   }
   $('#app').innerHTML = h;
-  hydrateThumbs();
+  hydrateThumbs(); ensureNavPlace();
 }
 function filteredExpenses() {
   return S.data.expenses.filter(e => {
@@ -962,6 +962,7 @@ async function submitExpense() {
           mime:'image/jpeg', data_base64:q.base64, width:q.width, height:q.height, size_bytes:q.size}});
       }
     }
+    if (f.navPlace) { try { await rpc('trip_set_nav_place', {p_token: TOKEN, p_expense_id: expenseId, p_place: f.navPlace}); } catch (err) {} }
     S.form = null; S.openExpense = expenseId;
     await loadTrip();
   } catch (e) { alert(e.message); }
@@ -1014,6 +1015,27 @@ async function ocrReceipt(dataUrl) {
     const {data} = await worker.recognize(dataUrl);
     return parseReceiptText(data.text || '');
   } finally { await worker.terminate(); }
+}
+let navOcrTried = {};
+async function ensureNavPlace() {
+  const e = (S.data && S.data.expenses || []).find(x => x.id === S.modalExpense);
+  if (!e || e.nav_place || navOcrTried[e.id]) return;
+  const recs = receiptsOf(e.id);
+  if (!recs.length) return;
+  navOcrTried[e.id] = true;
+  try {
+    let dataUrl = S.receiptCache[recs[0].id];
+    if (!dataUrl) {
+      const r = await rpc('trip_get_receipt', {p_token: TOKEN, p_receipt_id: recs[0].id});
+      dataUrl = 'data:' + r.mime + ';base64,' + r.data_base64;
+      S.receiptCache[recs[0].id] = dataUrl;
+    }
+    const d = await ocrReceipt(dataUrl);
+    if (d.shop) {
+      await rpc('trip_set_nav_place', {p_token: TOKEN, p_expense_id: e.id, p_place: d.shop});
+      await loadTrip();
+    }
+  } catch (err) { /* 辨識不到就不顯示導航 */ }
 }
 async function hydrateThumbs() {
   const imgs = document.querySelectorAll('img[data-receipt]');
@@ -1099,7 +1121,7 @@ document.addEventListener('click', async ev => {
     else if (act === 'apply-ocr') {
       collectForm();
       const d = S.form.ocrDraft;
-      if (d.shop && !S.form.title) S.form.title = d.shop;
+      if (d.shop) { S.form.navPlace = d.shop; if (!S.form.title) S.form.title = d.shop; }
       if (d.total != null) S.form.total = d.total;
       const itemSum = (d.items || []).reduce((a, it, i) => {
         const q = document.getElementById('ocrQty-' + i);
@@ -1278,6 +1300,10 @@ document.addEventListener('change', async ev => {
       await rpc('trip_add_receipt', {p_token:TOKEN, p_expense_id:expenseId, p_payload:{
         mime:'image/jpeg', data_base64:img.base64, width:img.width, height:img.height,
         size_bytes:img.size}});
+      try {
+        const d = await ocrReceipt(img.dataUrl);
+        if (d.shop) await rpc('trip_set_nav_place', {p_token:TOKEN, p_expense_id:expenseId, p_place:d.shop});
+      } catch (err) {}
       await loadTrip();
     } catch (e) { alert(e.message); }
   }

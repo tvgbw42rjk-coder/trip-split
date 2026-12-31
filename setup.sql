@@ -68,6 +68,7 @@ create table if not exists public.trip_expenses (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.trip_expenses add column if not exists nav_place text check (nav_place is null or char_length(nav_place) <= 80);
 create index if not exists trip_expenses_trip_idx on public.trip_expenses(trip_id, date, time) where not deleted;
 
 create table if not exists public.trip_participants (
@@ -642,6 +643,21 @@ begin
   return jsonb_build_object('id', v_id);
 end $$;
 
+
+create or replace function public.trip_set_nav_place(p_token text, p_expense_id uuid, p_place text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_e record;
+begin
+  select * into v_e from public.trip_expenses where id = p_expense_id and not deleted;
+  if not found then raise exception 'expense not found'; end if;
+  perform public.trip__require_trip(p_token, v_e.trip_id);
+  if p_place is null or char_length(trim(p_place)) not between 1 and 80 then
+    raise exception 'invalid place';
+  end if;
+  update public.trip_expenses set nav_place = trim(p_place) where id = p_expense_id;
+  return jsonb_build_object('ok', true);
+end $$;
+
 create or replace function public.trip_get_receipt(p_token text, p_receipt_id uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_r record;
@@ -763,7 +779,8 @@ revoke all on function
   public.trip_get_receipt(text,uuid),
   public.trip_delete_receipt(text,uuid),
   public.trip_resolve_difference(text,uuid,uuid,text),
-  public.trip_update_my_pay_info(text,uuid,text)
+  public.trip_update_my_pay_info(text,uuid,text),
+  public.trip_set_nav_place(text,uuid,text)
   from public;
 grant execute on function
   public.trip_whoami(text), public.trip_admin_list_trips(text),
@@ -783,5 +800,6 @@ grant execute on function
   public.trip_get_receipt(text,uuid),
   public.trip_delete_receipt(text,uuid),
   public.trip_resolve_difference(text,uuid,uuid,text),
-  public.trip_update_my_pay_info(text,uuid,text)
+  public.trip_update_my_pay_info(text,uuid,text),
+  public.trip_set_nav_place(text,uuid,text)
   to anon, authenticated;
