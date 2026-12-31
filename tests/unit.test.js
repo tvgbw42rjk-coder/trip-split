@@ -183,7 +183,7 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.45 · 2026-12-31/);
+  assert.match(html, /v1\.46 · 2026-12-31/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
@@ -194,6 +194,8 @@ test('index.html: version badge, no service key, token cleaned from URL', () => 
   assert.match(html, /toggle-new-trip/); // 建立新旅程收進綠色按鈕
   assert.match(html, /add-self/); // 管理者自動是成員，不用另外填自己
   assert.doesNotMatch(html, /旅程管理|renderManage/); // v1.44 管理整併到旅程列表，總覽不再出現
+  assert.match(html, /isAdmin\(\) && !S\.previewMemberId/); // v1.46 管理者看得到修改/刪除，成員只能刪自己建立的
+  assert.match(html, /S\.membersOpen \|\| S\.modalExpense/); // v1.46 明細跳窗開著暫停輪詢，不跳回最上
   assert.match(html, /toggle-manage-trip/); assert.match(html, /管理此旅程/);
   assert.match(html, /open-members/); assert.match(html, /close-members/); assert.match(html, />成員管理</);
   assert.match(html, /EXP_COLORS/); // 每筆支出不同底色
