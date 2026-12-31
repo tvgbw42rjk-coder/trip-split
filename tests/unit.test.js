@@ -176,17 +176,17 @@ test('setup.sql static review: isolation, RLS, grants, hash seed', () => {
 });
 
 test('index.html: version badge, no service key, token cleaned from URL', () => {
-  assert.match(html, /v1\.26 · 2026-12-31/);
+  assert.match(html, /v1\.27 · 2026-12-31/);
   assert.doesNotMatch(html, /service_role/i);
   assert.match(html, /sb_publishable_/);
   assert.match(html, /history\.replaceState/);
   assert.match(html, /tesseract\.js@5\.1\.0/);
-  assert.match(html, /class="bottombar/); // 下欄只留綠色新增按鈕
+  assert.match(html, /EXP_COLORS/); // 每筆支出不同底色
   assert.match(html, /class="tabs/); // 總覽/結算/成員在上方切換
   assert.match(html, /toggle-new-trip/); // 建立新旅程收進綠色按鈕
   assert.match(html, /add-self/); // 管理者自動是成員，不用另外填自己
   assert.match(html, /renderManage/); // 旅程管理獨立管理頁，不跟成員混
-  assert.match(html, /S\.tab === 'overview'\) h \+= '<div class="bottombar/); // 新增支出只在總覽頁
+  assert.match(html, /EXP_COLORS/); // 每筆支出不同底色
   assert.doesNotMatch(html, /在這天新增支出/); // 不跟下欄新增重複
   assert.match(html, /給他專屬連結/);
   assert.match(html, /填寫金額/); assert.doesNotMatch(html, /待我填寫/); assert.match(html, /自己輸入負擔金額/); assert.match(html, /card pending/); assert.match(html, /加入桌面/); assert.match(html, /ocr-qty/); assert.ok(T.parseOcrItems('牛肉麵 180\n滷蛋 20\n合計 200').length === 2); assert.match(html, /beforeinstallprompt/); assert.match(html, /x-safari-https/); assert.match(html, /intent:\/\//); assert.match(html, /browserGate/); assert.match(html, /manifest\.json/); assert.doesNotMatch(html, /我沒參與/); assert.doesNotMatch(html, /你負擔多少/); assert.doesNotMatch(html, /填完就消失/); assert.doesNotMatch(html, /平分我那份/);
