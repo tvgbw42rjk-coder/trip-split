@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="出遊分帳">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#f4f6f5;--card:#fff;--ink:#17211c;--muted:#61706a;--line:#dbe3df;--accent:#0b7a55;--accent-ink:#fff;--warn:#b45309;--warn-bg:#fff7e8;--bad:#b42318;--bad-bg:#fff1f0;--ok-bg:#e9f7f1;--radius:16px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
@@ -84,7 +86,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.16 · 2026-12-31</span>
+  <span class="badge">v1.17 · 2026-12-31</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -318,12 +320,37 @@ async function boot() {
   else { S.tripId = S.me.trip_id; await loadTrip(); }
   startPolling();
 }
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+function isStandalone() {
+  try { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone; }
+  catch (e) { return false; }
+}
+function installButton() {
+  if (isStandalone()) return '';
+  return '<p><button class="big" data-act="install-home">加入桌面</button></p>';
+}
+async function installHome() {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    const r = await deferredInstall.userChoice;
+    if (r && r.outcome === 'accepted') deferredInstall = null;
+    return;
+  }
+  const ua = navigator.userAgent;
+  if (/Line/i.test(ua)) return alert('先點右上角選單「用瀏覽器開啟」，再按「加入桌面」。');
+  if (/iPhone|iPad|iPod/.test(ua)) return alert('iPhone 加入桌面：\n1. 用 Safari 開啟這頁\n2. 點下面分享按鈕\n3. 往下滑點「加入主畫面」\n4. 點「新增」');
+  return alert('點瀏覽器右上角選單 →「加入主畫面」或「安裝應用程式」。');
+}
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 function renderNoToken() {
   $('#app').innerHTML = '<div class="card"><h2>需要專屬連結</h2>' +
     (S.error ? '<div class="banner bad">' + esc(S.error) + '</div>' : '') +
     '<p class="muted">請用管理者給你的專屬連結開啟。每個人一條連結，點開就知道你是誰，不用註冊、不用密碼。</p>' +
     '<label>或貼上你的連結</label><input id="pasteLink" placeholder="貼上完整連結">' +
-    '<p><button class="primary big" data-act="paste-token">用這條連結進入</button></p></div>';
+    '<p><button class="primary big" data-act="paste-token">用這條連結進入</button></p>' + installButton() + '</div>';
 }
 async function loadTrips() {
   S.trips = await rpc('trip_admin_list_trips', {p_token: TOKEN});
@@ -471,7 +498,8 @@ function renderHomeBanner() {
     : '點瀏覽器右上角選單 →「加入主畫面」或「安裝應用程式」';
   return '<div class="banner ok">把分帳加到手機桌面，之後點圖示就進來，不用回 LINE 翻連結。<br>' +
     '<span class="small">' + how + '。在 LINE 裡點開時，先用瀏覽器開啟再加入。</span>' +
-    '<p style="margin:8px 0 0"><button data-act="dismiss-home">知道了，不再顯示</button></p></div>';
+    '<p style="margin:8px 0 0"><button class="primary" data-act="install-home">加入桌面</button> ' +
+    '<button data-act="dismiss-home">知道了，不再顯示</button></p></div>';
 }
 function renderOverview(settle) {
   let h = renderHomeBanner() + renderMyPending();
@@ -938,7 +966,8 @@ document.addEventListener('click', async ev => {
   if (!el) return;
   const act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
   try {
-    if (act === 'paste-token') {
+    if (act === 'install-home') { await installHome(); }
+    else if (act === 'paste-token') {
       const v = $('#pasteLink').value.trim();
       const m = v.match(/[?&]t=([^&\s]+)/);
       const tok = m ? decodeURIComponent(m[1]) : v;
