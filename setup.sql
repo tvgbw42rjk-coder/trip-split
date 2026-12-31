@@ -38,6 +38,9 @@ create table if not exists public.trip_members (
 create index if not exists trip_members_trip_idx on public.trip_members(trip_id, sort);
 -- admin (Max) is a member of every trip he creates; no separate member link
 alter table public.trip_members add column if not exists is_admin boolean not null default false;
+alter table public.trip_members add column if not exists line_user_id text;
+create unique index if not exists trip_members_line_user_id_idx
+  on public.trip_members(line_user_id) where line_user_id is not null and not is_admin;
 alter table public.trip_members add column if not exists pay_info text;
 -- v1.43: fixed member link, retrievable by admin only (see header note)
 alter table public.trip_members add column if not exists token_plain text
@@ -146,9 +149,12 @@ begin
   if exists (select 1 from public.trip_admin where id = 1 and token_hash = v_hash) then
     return jsonb_build_object('role','admin','member_id',null,'trip_id',null);
   end if;
-  select m.id, m.trip_id, m.name into v_m
+  select m.id, m.trip_id, m.name, m.is_admin into v_m
     from public.trip_members m where m.token_hash = v_hash and m.active;
   if not found then raise exception 'unauthorized'; end if;
+  if v_m.is_admin then
+    return jsonb_build_object('role','admin','member_id',v_m.id,'trip_id',null,'member_name',v_m.name);
+  end if;
   return jsonb_build_object('role','member','member_id',v_m.id,'trip_id',v_m.trip_id,'member_name',v_m.name);
 end $$;
 
@@ -924,7 +930,53 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- v1.47 LIFF binding: member opens LIFF with own link once, LINE id bound;
+-- afterwards opening the LIFF link in the group logs them in automatically.
+create or replace function public.trip_line_bind(p_token text, p_line_user_id text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_auth jsonb; v_plain text;
+begin
+  if coalesce(p_line_user_id,'') !~ '^U[0-9a-f]{32}$' then raise exception 'invalid line id'; end if;
+  v_auth := public.trip__auth(p_token);
+  if v_auth->>'role' = 'admin' then
+    select token_plain into v_plain from public.trip_members
+     where is_admin and active and token_plain is not null limit 1;
+    if v_plain is null then
+      v_plain := 'adm' || encode(gen_random_bytes(24), 'hex');
+    end if;
+    update public.trip_members
+       set line_user_id = p_line_user_id, token_plain = v_plain,
+           token_hash = public.trip__hash(v_plain)
+     where is_admin and active;
+  else
+    update public.trip_members set line_user_id = null
+     where line_user_id = p_line_user_id and id <> (v_auth->>'member_id')::uuid and not is_admin;
+    update public.trip_members set line_user_id = p_line_user_id
+     where id = (v_auth->>'member_id')::uuid;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.trip_line_login(p_line_user_id text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_m record; v_plain text;
+begin
+  if coalesce(p_line_user_id,'') !~ '^U[0-9a-f]{32}$' then raise exception 'invalid line id'; end if;
+  select m.id, m.token_plain into v_m from public.trip_members m
+   where m.line_user_id = p_line_user_id and m.active
+   order by m.is_admin desc limit 1;
+  if not found then return jsonb_build_object('ok', false); end if;
+  v_plain := v_m.token_plain;
+  if v_plain is null then
+    v_plain := 'mem' || encode(gen_random_bytes(24), 'hex');
+    update public.trip_members set token_plain = v_plain,
+      token_hash = public.trip__hash(v_plain) where id = v_m.id;
+  end if;
+  return jsonb_build_object('ok', true, 'token', v_plain);
+end $$;
+
 revoke all on function
+  public.trip_line_bind(text,text), public.trip_line_login(text),
   public.trip_whoami(text), public.trip_admin_list_trips(text),
   public.trip_admin_create_trip(text,text,date,date),
   public.trip_admin_update_trip(text,uuid,jsonb),
@@ -948,6 +1000,7 @@ revoke all on function
   public.trip_set_nav_place(text,uuid,text,uuid)
   from public;
 grant execute on function
+  public.trip_line_bind(text,text), public.trip_line_login(text),
   public.trip_whoami(text), public.trip_admin_list_trips(text),
   public.trip_admin_create_trip(text,text,date,date),
   public.trip_admin_update_trip(text,uuid,jsonb),
