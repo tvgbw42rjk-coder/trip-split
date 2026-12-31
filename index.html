@@ -162,7 +162,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.48 · 2026-12-31</span>
+  <span class="badge">v1.49 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -1228,7 +1228,7 @@ async function genTokenAndHash() {
   const token = btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,'0')).join('');
-  return {token, hash, url: 'https://liff.line.me/' + LIFF_ID + '?t=' + token}; // v1.47 成員連結走 LIFF，在 LINE 裡開並綁定
+  return {token, hash, url: location.origin + location.pathname + '?t=' + token}; // v1.49 改回一般專屬連結
 }
 async function copyText(text, okMsg) {
   try { await navigator.clipboard.writeText(text); alert(okMsg); }
@@ -1426,7 +1426,7 @@ document.addEventListener('click', async ev => {
       const g = await genTokenAndHash(); // 舊成員第一次點才會用到，之後固定同一條
       const r = await rpc('trip_admin_get_member_link', {p_token: TOKEN, p_member_id:id,
         p_new_token_hash:g.hash, p_new_token_plain:g.token});
-      const url = 'https://liff.line.me/' + LIFF_ID + '?t=' + r.token;
+      const url = location.origin + location.pathname + '?t=' + r.token;
       await copyText(url, '已複製 ' + (m ? m.name : '') + ' 的專屬連結，傳給他即可' +
         (r.created ? '（第一次產生，之後都是這一條）' : ''));
     }
