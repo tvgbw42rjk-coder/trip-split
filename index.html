@@ -146,7 +146,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.23 · 2026-12-31</span>
+  <span class="badge">v1.24 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -289,11 +289,30 @@ function parseReceiptText(text) {
       shop = line.replace(/\s+/g,' ').slice(0, 40); break;
     }
   }
-  return {shop, date, total};
+  return {shop, date, total, items: parseOcrItems(norm)};
+}
+/* Printed menu/receipt item lines: name + trailing price. Draft only. */
+function parseOcrItems(norm) {
+  const skip = /(合計|總計|小計|應付|總金額|服務費|稅|折扣|優惠|找零|現金|信用卡|統一編號|發票|電話|地址|TOTAL|SUBTOTAL)/i;
+  const items = [];
+  for (const raw of String(norm || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || skip.test(line)) continue;
+    const m = line.match(/^(.{2,30}?)\s*[.·…\s]*\$?\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,5})(?:\.[0-9]{1,2})?\s*(?:元)?$/);
+    if (!m) continue;
+    const name = m[1].replace(/[\s.·…]+$/,'').trim();
+    const price = parseInt(m[2].replace(/,/g,''), 10);
+    if (!/[一-鿿A-Za-z]{2,}/.test(name)) continue;
+    if (!(price >= 10 && price <= 99999)) continue;
+    if (/^[0-9\s\-\/]+$/.test(name)) continue;
+    items.push({name: name.slice(0, 30), price});
+    if (items.length >= 40) break;
+  }
+  return items;
 }
 if (typeof window !== 'undefined') {
   window.TripSplit = {splitEqual, participantTotal, expenseStatus, computeSettlement,
-    buildCopyText, buildReminderText, parseReceiptText, money};
+    buildCopyText, buildReminderText, parseReceiptText, parseOcrItems, money};
 }
 </script>
 <script>
@@ -820,9 +839,9 @@ function renderForm() {
     '<p class="muted small">' + (isAdmin() ? '管理者建立' : '由 ' + esc(memberName(me)) + ' 建立') +
     '，誰先墊付可以另外選。</p>';
   if (!f.expenseId) {
-    h += '<label class="check" style="justify-content:center">拍收據自動辨識，或從相簿選' +
+    h += '<label class="check" style="justify-content:center">拍收據／菜單自動辨識，或從相簿選' +
       '<input type="file" accept="image/*" class="hidden" id="fReceiptInput"></label>' +
-      '<p class="muted small">辨識只帶出地點、總金額草稿，請確認後再儲存。沒有收據也可以手動建立。</p>';
+      '<p class="muted small">辨識帶出地點、總金額與品項草稿，勾自己點的加總成我負擔。沒有收據也可以手動建立。</p>';
   }
   if (f.ocrBusy) h += '<div class="banner warn">收據辨識中…也可以先手動填，不用等。</div>';
   if (f.ocrDraft) {
@@ -830,6 +849,12 @@ function renderForm() {
     h += '<div class="banner ok">辨識結果請確認：' +
       esc(d.shop || '（地點看不出來）') + ' · ' +
       (d.total != null ? money(d.total) : '總金額看不出來') +
+      ((d.items && d.items.length)
+        ? '<div style="text-align:left;margin-top:8px">' +
+          d.items.map((it, i) => '<label class="check"><input type="checkbox" data-ocr-item="' + i +
+            '" data-price="' + it.price + '"> ' + esc(it.name) + ' ' + money(it.price) + '</label>').join('') +
+          '<p class="small">勾自己點的，加總 <b id="ocrItemSum">$0</b> 帶入我負擔多少（各自負擔）。</p></div>'
+        : '') +
       '<p><button class="primary" data-act="apply-ocr">套用辨識結果</button> ' +
       '<button data-act="dismiss-ocr">不用，我自己填</button></p></div>';
   }
@@ -1045,6 +1070,11 @@ document.addEventListener('click', async ev => {
       const d = S.form.ocrDraft;
       if (d.shop && !S.form.title) S.form.title = d.shop;
       if (d.total != null) S.form.total = d.total;
+      const checked = [...document.querySelectorAll('[data-ocr-item]:checked')];
+      if (checked.length) {
+        S.form.myAmount = checked.reduce((a, el) => a + (parseInt(el.getAttribute('data-price'), 10) || 0), 0);
+        S.form.mode = 'individual';
+      }
       S.form.ocrDraft = null; renderForm();
     }
     else if (act === 'dismiss-ocr') { collectForm(); S.form.ocrDraft = null; renderForm(); }
@@ -1180,6 +1210,13 @@ document.addEventListener('click', async ev => {
 });
 document.addEventListener('change', async ev => {
   const el = ev.target;
+  if (el.hasAttribute && el.hasAttribute('data-ocr-item')) {
+    const sum = [...document.querySelectorAll('[data-ocr-item]:checked')]
+      .reduce((a, x) => a + (parseInt(x.getAttribute('data-price'), 10) || 0), 0);
+    const sp = document.getElementById('ocrItemSum');
+    if (sp) sp.textContent = money(sum);
+    return;
+  }
   if (el.hasAttribute && el.hasAttribute('data-participant') && S.form) {
     collectForm(); renderForm(); return;
   }
