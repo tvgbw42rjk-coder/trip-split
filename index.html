@@ -80,6 +80,8 @@ th:first-child,td:first-child{text-align:left}
 .thumbs figcaption{font-size:12px;color:var(--muted)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
 .modal img{max-width:100%;max-height:92vh;border-radius:12px}
+.sheet{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:16px}
+.sheethead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .hidden{display:none!important}
 .linkbox{word-break:break-all;background:var(--warn-bg);border:1px solid var(--warn);border-radius:12px;padding:12px;font-size:14px}
 .hist{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding:7px 0}
@@ -146,7 +148,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.32 · 2026-12-31</span>
+  <span class="badge">v1.33 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -340,7 +342,7 @@ let TOKEN = null;
 })();
 
 const S = {me:null, trips:null, tripId:null, data:null, tab:'overview',
-  filter:'all', openExpense:null, form:null, lastSync:null, busy:false,
+  filter:'all', openExpense:null, modalExpense:null, form:null, lastSync:null, busy:false,
   receiptCache:{}, newLink:null, error:null, showNewTrip:false};
 
 async function rpc(name, params) {
@@ -503,6 +505,17 @@ function renderTrip() {
     (showNew ? '<button style="background:#e07b1f;border-color:#e07b1f;color:#fff" data-act="new-expense">新增支出</button>' : '') + '</div>';
   if (S.tab === 'members') h += renderMembers() + (isAdmin() ? renderManage() : '');
   else h += renderOverview(settle) + renderSettlement(settle);
+  if (S.modalExpense) {
+    const e = d.expenses.find(x => x.id === S.modalExpense);
+    if (e) {
+      const parts = partsOf(e.id), st = expenseStatus(e, parts);
+      h += '<div class="modal" data-act="close-detail"><div class="sheet" data-sheet="1">' +
+        '<div class="sheethead"><b style="font-size:19px">' + esc((e.time||'').slice(0,5)) + ' ' + esc(e.title) + ' 明細</b>' +
+        '<button class="shrink" data-act="close-detail">關閉 ✕</button></div>' +
+        '<div class="muted small">總金額 ' + money(e.total) + ' · ' + esc(memberName(e.payer_id)) + ' 墊付</div>' +
+        renderExpenseDetail(e, parts, st) + '</div></div>';
+    }
+  }
   $('#app').innerHTML = h;
   hydrateThumbs();
 }
@@ -534,16 +547,18 @@ function lastMyAmount(mode) {
   }
   return last;
 }
+function maxOwnAmount(e) { return e.mode === 'mixed' ? Math.max(e.total - (e.shared_amount||0), 0) : e.total; }
+function amountTooBig(e, v) { return v > maxOwnAmount(e); }
 function quickButtons(e) {
   const parts = partsOf(e.id);
   let btns = '';
   if (e.mode === 'individual') {
     const last = lastMyAmount('individual');
-    if (last != null) btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="' + last + '">跟上一筆一樣 ' + money(last) + '</button>';
+    if (last != null && !amountTooBig(e,last)) btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="' + last + '">跟上一筆一樣 ' + money(last) + '</button>';
   } else if (e.mode === 'mixed') {
     btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="0">沒有加購（0元）</button>';
     const last = lastMyAmount('mixed');
-    if (last != null && last > 0) btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="' + last + '">加購跟上一筆一樣 ' + money(last) + '</button>';
+    if (last != null && last > 0 && !amountTooBig(e,last)) btns += '<button data-act="quick-fill" data-id="' + e.id + '" data-val="' + last + '">加購跟上一筆一樣 ' + money(last) + '</button>';
   }
   return btns ? '<div class="quickrow">' + btns + '</div>' : '';
 }
@@ -608,11 +623,10 @@ function renderExpenseCard(e, idx) {
     '<span class="pill grey">' + MODE_LABEL[e.mode] + '</span>' + statusPill(e, st) +
     '<div class="muted small">' + esc(memberName(e.payer_id)) + ' 墊付' +
     (e.creator_id && e.creator_id !== e.payer_id ? ' · ' + esc(memberName(e.creator_id)) + ' 建立' : '') +
-    (st.state === 'pending' ? ' · 已填 ' + money(st.filledSum) + '，還差 ' + money(Math.max(st.diff,0)) + '，' + st.unfilled + ' 人未填' : '') +
+    (st.state === 'pending' ? ' · 已填 ' + money(st.filledSum) + '，' + (st.diff >= 0 ? '還差 ' + money(st.diff) : '超出 ' + money(-st.diff)) + '，' + st.unfilled + ' 人未填' : '') +
     (st.state === 'mismatch' ? ' · ' + (st.diff > 0 ? '還差 ' + money(st.diff) + ' 未分配' : '超出 ' + money(-st.diff)) : '') +
     '</div></div><div class="amt">' + money(e.total) + '<div class="muted small">' +
-    (S.openExpense === e.id ? '收起' : '明細 ›') + '</div></div></div>';
-  if (S.openExpense === e.id) h += renderExpenseDetail(e, parts, st);
+    '明細 ›' + '</div></div></div>';
   return h + '</div>';
 }
 function renderExpenseDetail(e, parts, st) {
@@ -1062,7 +1076,7 @@ document.addEventListener('click', async ev => {
     else if (act === 'tab') { S.tab = id; renderTrip(); }
     else if (act === 'filter') { S.filter = id; renderTrip(); }
     else if (act === 'toggle-expense') {
-      S.openExpense = S.openExpense === id ? null : id; renderTrip();
+      S.modalExpense = id; renderTrip();
     }
     else if (act === 'goto-expense') { S.tab = 'overview'; S.filter = 'all'; S.openExpense = id; renderTrip(); }
     else if (act === 'new-expense') {
@@ -1106,6 +1120,8 @@ document.addEventListener('click', async ev => {
     else if (act === 'save-my-amount') {
       const v = parseInt(document.getElementById('myAmt-' + id).value, 10);
       if (isNaN(v) || v < 0) return alert('請輸入正確金額（沒有也要填 0）');
+      { const e = S.data.expenses.find(x => x.id === id);
+        if (e && amountTooBig(e, v)) return alert('金額不能超過這筆總金額 ' + money(e.total) + '，請重新輸入'); }
       await rpc('trip_update_my_amount', {p_token:TOKEN, p_expense_id:id, p_value:v});
       await loadTrip();
     }
@@ -1141,17 +1157,21 @@ document.addEventListener('click', async ev => {
     }
     else if (act === 'quick-fill') {
       const v = parseInt(ev.currentTarget.getAttribute('data-val'), 10);
+      { const e = S.data.expenses.find(x => x.id === id);
+        if (e && amountTooBig(e, v)) return alert('金額不能超過這筆總金額 ' + money(e.total)); }
       await rpc('trip_update_my_amount', {p_token: TOKEN, p_expense_id:id, p_value:v});
       await loadTrip();
     }
-    else if (act === 'open-detail') {
-      S.openExpense = id; renderTrip();
-      const el = document.getElementById('exp-' + id);
-      if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    else if (act === 'open-detail') { S.modalExpense = id; renderTrip(); }
+    else if (act === 'close-detail') {
+      if (ev.target.closest('[data-sheet]') && !ev.target.closest('button[data-act="close-detail"]')) return;
+      S.modalExpense = null; renderTrip();
     }
     else if (act === 'save-pending') {
       const v = parseInt(document.getElementById('pendAmt-' + id).value, 10);
       if (isNaN(v) || v < 0) return alert('請輸入正確金額（沒有也要填 0）');
+      { const e = S.data.expenses.find(x => x.id === id);
+        if (e && amountTooBig(e, v)) return alert('金額不能超過這筆總金額 ' + money(e.total) + '，請重新輸入'); }
       await rpc('trip_update_my_amount', {p_token: TOKEN, p_expense_id:id, p_value:v});
       await loadTrip();
     }
