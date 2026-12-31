@@ -57,6 +57,8 @@ function makeApp(data) {
     beforeParse(window) {
       window.alert = msg => { window.__lastAlert = String(msg); };
       window.confirm = () => true;
+      try { Object.defineProperty(window, 'crypto', {value: globalThis.crypto}); } catch (e) {}
+      window.TextEncoder = require('util').TextEncoder;
       Object.defineProperty(window.navigator, 'clipboard', {value:{
         writeText: async t => { copied = t; }}});
       window.fetch = async (url, opts) => {
@@ -65,7 +67,18 @@ function makeApp(data) {
         calls.push({name, body});
         let out = null;
         if (name === 'trip_whoami') out = data.me;
-        else if (name === 'trip_get_trip') out = JSON.parse(JSON.stringify(data));
+        else if (name === 'trip_admin_list_trips')
+          out = [{id:'t1', name:data.trip.name, start_date:'2026-12-30',
+            end_date:null, locked:false, archived:false, member_count:4,
+            expense_count:data.expenses.length}];
+        else if (name === 'trip_get_trip') {
+          out = JSON.parse(JSON.stringify(data));
+          if (body.p_as_member_id) {
+            const m = data.members.find(x => x.id === body.p_as_member_id);
+            out.me = {role:'member', member_id:m.id, trip_id:'t1',
+              member_name:m.name, on_behalf:true};
+          }
+        }
         else if (name === 'trip_get_receipt')
           out = {id:'r1', mime:'image/jpeg', data_base64:'aGVsbG8=', width:8, height:8};
         else if (name === 'trip_create_expense') {
@@ -91,6 +104,17 @@ function makeApp(data) {
           }
           out = {id};
         }
+        else if (name === 'trip_set_amounts') {
+          const e = data.expenses.find(x => x.id === body.p_expense_id);
+          for (const [mid, v] of Object.entries(body.p_amounts)) {
+            const row = data.participants.find(x =>
+              x.expense_id === body.p_expense_id && x.member_id === mid);
+            if (e.mode === 'mixed') row.extra_amount = v; else row.amount = v;
+          }
+          out = {ok:true, changed:Object.keys(body.p_amounts).length};
+        }
+        else if (name === 'trip_admin_get_member_link')
+          out = {token:'FIXED-MEMBER-TOKEN-123', name:'小明', created:false};
         else if (name === 'trip_update_my_amount') {
           const e = data.expenses.find(x => x.id === body.p_expense_id);
           const row = data.participants.find(x =>
@@ -116,7 +140,7 @@ test('overview renders mock day, token cleaned from URL, badge visible', async (
   const app = makeApp(fixture());
   await sleep(80);
   const text = app.doc.body.textContent;
-  assert.match(text, /v1\.42 · 2026-12-31/);
+  assert.match(text, /v1\.43 · 2026-12-31/);
   assert.match(text, /宜蘭出遊/); assert.match(text, /總覽/);
   assert.match(text, /\$8,440/);
   assert.match(text, /午餐火鍋/);
@@ -152,10 +176,12 @@ test('create expense in each mode via form, own amount only', async () => {
   const newId = data.expenses[data.expenses.length - 1].id;
   click(app, '[data-act="toggle-expense"][data-id="' + newId + '"]'); await sleep(20);
   assert.match(app.doc.body.textContent, /關閉/);
-  app.doc.querySelector('#myAmt-' + newId).value = '250';
-  click(app, '[data-act="save-my-amount"]'); await sleep(60);
-  const upd = app.calls.filter(c => c.name === 'trip_update_my_amount').pop();
-  assert.strictEqual(upd.body.p_value, 250);
+  // payer (m1) fills everyone's amount in the blue block at once
+  app.doc.querySelector('#amt-' + newId + '-m1').value = '250';
+  app.doc.querySelector('#amt-' + newId + '-m2').value = '300';
+  click(app, '[data-act="save-amounts"]'); await sleep(60);
+  const upd = app.calls.filter(c => c.name === 'trip_set_amounts').pop();
+  assert.deepStrictEqual(upd.body.p_amounts, {m1:250, m2:300});
 
   // equal
   click(app, '[data-act="new-expense"]'); await sleep(20);
@@ -224,5 +250,37 @@ test('detail: GPS nav orange button to photo coords, paste-link fallback stays',
   assert.ok(app.doc.querySelector('#navPlace-e1'), 'paste-link fallback input');
   assert.match(app.doc.querySelector('#navPlace-e1').getAttribute('placeholder'),
     /貼上導航連結/);
+  app.dom.window.close();
+});
+
+test('v1.43 admin: no members tab, date names copy fixed link, preview member view', async () => {
+  const data = fixture();
+  data.me = {role:'admin', member_id:'m1', trip_id:null, member_name:'Max'};
+  data.members[0].is_admin = true;
+  const app = makeApp(data);
+  await sleep(80);
+  click(app, '[data-act="open-trip"][data-id="t1"]');
+  await sleep(60);
+  const text = app.doc.querySelector('#app').textContent;
+  assert.doesNotMatch(text, /成員頁/);
+  assert.ok(!app.doc.querySelector('[data-act="tab"]'), 'no tab buttons');
+  assert.match(text, /2026-12-30 · Max、小明、小華、阿玲/);
+  assert.match(text, /旅程管理/); // at bottom of overview
+  assert.ok(text.indexOf('全程結算') < text.indexOf('旅程管理'));
+  // click member name by date -> copies fixed link
+  click(app, '.dayhead [data-act="copy-member-link"][data-id="m2"]');
+  await sleep(60);
+  assert.match(app.getCopied(), /\?t=FIXED-MEMBER-TOKEN-123/);
+  // preview as 小明
+  click(app, '[data-act="preview-member"][data-id="m2"]');
+  await sleep(60);
+  assert.match(app.doc.querySelector('#app').textContent, /正在看 小明 的介面/);
+  assert.doesNotMatch(app.doc.querySelector('#app').textContent, /旅程管理/);
+  const gt = app.calls.filter(c => c.name === 'trip_get_trip').pop();
+  assert.strictEqual(gt.body.p_as_member_id, 'm2');
+  click(app, '[data-act="exit-preview"]');
+  await sleep(60);
+  assert.doesNotMatch(app.doc.querySelector('#app').textContent, /正在看/);
+  assert.match(app.doc.querySelector('#app').textContent, /旅程管理/);
   app.dom.window.close();
 });
