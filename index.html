@@ -146,7 +146,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.25 · 2026-12-31</span>
+  <span class="badge">v1.26 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -556,7 +556,9 @@ function renderMyPending() {
       '<div class="muted small">總金額 ' + money(e.total) + ' · ' + esc(memberName(e.payer_id)) + ' 墊付</div></div>' +
       quickButtons(e) +
       '<div class="row"><input id="pendAmt-' + e.id + '" type="number" inputmode="numeric" min="0" placeholder="自己輸入負擔金額">' +
-      '<button class="primary shrink" data-act="save-pending" data-id="' + e.id + '">確認</button></div></div>';
+      '<div style="display:flex;flex-direction:column;gap:6px">' +
+      '<button class="shrink" data-act="open-detail" data-id="' + e.id + '">明細</button>' +
+      '<button class="primary shrink" data-act="save-pending" data-id="' + e.id + '">確認</button></div></div></div>';
   }
   return h + '</div>';
 }
@@ -598,7 +600,7 @@ function renderOverview(settle) {
 function renderExpenseCard(e) {
   const parts = partsOf(e.id);
   const st = expenseStatus(e, parts);
-  let h = '<div class="expense"><div class="top" data-act="toggle-expense" data-id="' + e.id + '">' +
+  let h = '<div class="expense" id="exp-' + e.id + '"><div class="top" data-act="toggle-expense" data-id="' + e.id + '">' +
     '<div><span class="title">' + esc((e.time || '').slice(0,5)) + ' ' + esc(e.title) + '</span>' +
     '<span class="pill grey">' + MODE_LABEL[e.mode] + '</span>' + statusPill(e, st) +
     '<div class="muted small">' + esc(memberName(e.payer_id)) + ' 墊付' +
@@ -1137,6 +1139,11 @@ document.addEventListener('click', async ev => {
       const v = parseInt(ev.currentTarget.getAttribute('data-val'), 10);
       await rpc('trip_update_my_amount', {p_token: TOKEN, p_expense_id:id, p_amount:v});
       await loadTrip();
+    }
+    else if (act === 'open-detail') {
+      S.openExpense = id; renderTrip();
+      const el = document.getElementById('exp-' + id);
+      if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
     }
     else if (act === 'save-pending') {
       const v = parseInt(document.getElementById('pendAmt-' + id).value, 10);
