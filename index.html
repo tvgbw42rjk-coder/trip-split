@@ -148,7 +148,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.43 · 2026-12-31</span>
+  <span class="badge">v1.44 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -425,7 +425,7 @@ let TOKEN = null;
 const S = {me:null, trips:null, tripId:null, data:null, tab:'overview',
   filter:'all', openExpense:null, modalExpense:null, form:null, lastSync:null, busy:false,
   receiptCache:{}, newLink:null, error:null, showNewTrip:false,
-  previewMemberId:null, previewName:null};
+  previewMemberId:null, previewName:null, membersOpen:false, manageTripId:null};
 
 const AS_MEMBER_RPCS = ['trip_get_trip','trip_create_expense','trip_update_expense',
   'trip_delete_expense','trip_update_my_amount','trip_set_amounts','trip_add_receipt',
@@ -527,14 +527,28 @@ async function loadTrips() {
   renderAdminTrips();
 }
 function renderAdminTrips() {
-  const rows = (S.trips || []).map(t =>
-    '<div class="expense"><div class="top" data-act="open-trip" data-id="' + t.id + '">' +
+  const rows = (S.trips || []).map(t => {
+    const open = S.manageTripId === t.id;
+    return '<div class="expense"><div class="top" data-act="open-trip" data-id="' + t.id + '">' +
     '<div><span class="title">' + esc(t.name) + '</span>' +
     (t.locked ? '<span class="pill warn">已鎖定</span>' : '') +
     (t.archived ? '<span class="pill grey">已封存</span>' : '') +
     '<div class="muted small">' + esc(t.start_date || '') + (t.end_date ? ' ～ ' + esc(t.end_date) : '') +
     ' · ' + t.member_count + ' 位成員 · ' + t.expense_count + ' 筆支出</div></div>' +
-    '<div class="amt">開啟 ›</div></div></div>').join('');
+    '<div class="amt">開啟 ›</div></div>' +
+    '<p style="margin:8px 0 0"><button data-act="toggle-manage-trip" data-id="' + t.id + '">' +
+    (open ? '收起管理' : '管理此旅程') + '</button></p>' +
+    (open ?
+      '<div style="margin-top:10px">' +
+      '<label>旅程名稱</label><input id="tripName-' + t.id + '" value="' + esc(t.name) + '">' +
+      '<div class="row"><div><label>開始日期</label><input id="tripStart-' + t.id + '" type="date" value="' + esc(t.start_date || '') + '"></div>' +
+      '<div><label>結束日期</label><input id="tripEnd-' + t.id + '" type="date" value="' + esc(t.end_date || '') + '"></div></div>' +
+      '<p><button data-act="save-trip" data-id="' + t.id + '">儲存名稱與日期</button></p>' +
+      '<div class="row"><button data-act="toggle-lock" data-id="' + t.id + '">' + (t.locked ? '解除鎖定' : '鎖定結算') + '</button>' +
+      '<button data-act="toggle-archive" data-id="' + t.id + '">' + (t.archived ? '取消封存' : '封存旅程') + '</button></div>' +
+      '<p><button class="danger" data-act="delete-trip" data-id="' + t.id + '">刪除整趟旅程</button></p></div>'
+      : '') + '</div>';
+  }).join('');
   const showForm = S.showNewTrip || !(S.trips || []).length;
   $('#app').innerHTML =
     '<div class="card"><h2>我的旅程（管理者）</h2>' +
@@ -545,7 +559,7 @@ function renderAdminTrips() {
       '<div class="row"><div><label>開始日期</label><input id="ntStart" type="date"></div>' +
       '<div><label>結束日期</label><input id="ntEnd" type="date"></div></div>' +
       '<p><button class="primary big" data-act="create-trip">建立旅程</button></p>' +
-      '<p class="muted small">建立後往下滑到最下面加入好友，點成員姓名就能複製他的專屬連結傳給他。</p></div>'
+      '<p class="muted small">建立後點進旅程，按最下面「成員管理」加入好友，點成員姓名就能複製他的專屬連結傳給他。</p></div>'
       : '') +
     '<div class="bottombar"><button class="primary" data-act="toggle-new-trip">' +
     (showForm && (S.trips || []).length ? '收起建立表單' : '＋ 建立新旅程') + '</button></div>';
@@ -559,7 +573,7 @@ async function loadTrip(keepView) {
 }
 function startPolling() {
   setInterval(async () => {
-    if (!S.tripId || S.form || document.hidden || S.busy) return;
+    if (!S.tripId || S.form || S.membersOpen || document.hidden || S.busy) return;
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
     try { await loadTrip(true); } catch (e) { /* keep old data on network error */ }
@@ -585,7 +599,7 @@ function renderTrip() {
     (isAdmin() ? '<button data-act="back-trips">‹ 回旅程列表</button>' : '') +
     '<b style="font-size:20px">' + esc(t.name) + '</b></p>';
   if (locked()) h += '<div class="banner warn">結算已鎖定，不能再新增或修改。' +
-    (isAdmin() ? '管理者可在最下面旅程管理解除鎖定。' : '') + '</div>';
+    (isAdmin() ? '管理者可回旅程列表解除鎖定。' : '') + '</div>';
   if (S.previewMemberId) {
     h += '<div class="banner warn" style="display:flex;align-items:center;gap:10px">' +
       '<span style="flex:1">正在看 <b>' + esc(S.previewName || '') + '</b> 的介面</span>' +
@@ -595,8 +609,19 @@ function renderTrip() {
   h += '<div class="tabs" style="grid-template-columns:repeat(' + (showNew ? 2 : 1) + ',1fr)">' +
     '<button class="on">總覽</button>' +
     (showNew ? '<button style="background:#e07b1f;border-color:#e07b1f;color:#fff" data-act="new-expense">新增支出</button>' : '') + '</div>';
-  h += renderOverview(settle) + renderSettlement(settle) + renderMembers() +
-    (isAdmin() ? renderManage() : '');
+  h += renderOverview(settle) + renderSettlement(settle);
+  if (isAdmin() && !members().some(m => m.is_admin)) {
+    h += '<div class="banner warn">你還不在這趟的成員裡，所以不能填自己的金額。' +
+      '<p><button class="primary big" data-act="add-self">把我（Max）加入成員</button></p>' +
+      '如果成員清單裡已有一個是你，點「成員管理」裡他旁邊的「這是我」即可，不用重複加。</div>';
+  }
+  h += '<p><button class="primary big" data-act="open-members">成員管理</button></p>';
+  if (S.membersOpen) {
+    h += '<div class="modal" data-act="close-members"><div class="sheet" data-sheet="1">' +
+      '<div class="sheethead"><b style="font-size:19px">成員管理</b>' +
+      '<button class="shrink" data-act="close-members">關閉 ✕</button></div>' +
+      renderMembers() + '</div></div>';
+  }
   if (S.modalExpense) {
     const e = d.expenses.find(x => x.id === S.modalExpense);
     if (e) {
@@ -724,26 +749,6 @@ function renderExpenseCard(e, idx) {
 function renderExpenseDetail(e, parts, st) {
   const me = myId();
   let h = '<div style="margin-top:10px">';
-  // receipts
-  const recs = receiptsOf(e.id);
-  h += '<h3>收據照片（' + recs.length + ' 張）</h3>';
-  if (recs.length) {
-    h += '<div>' + recs.map(r =>
-      '<figure style="margin:0 0 10px"><img style="width:100%;border-radius:12px;border:1px solid var(--line);cursor:pointer" data-receipt="' + r.id + '" alt="收據照片" data-act="view-receipt" data-id="' + r.id + '">' +
-      '<figcaption>點圖放大' +
-      ((!locked() && r.uploaded_by === me)
-        ? ' · <a href="#" data-act="delete-receipt" data-id="' + r.id + '">刪除</a>' : '') +
-      '</figcaption></figure>').join('') + '</div>';
-  } else {
-    h += '<p class="muted small">未附收據' + (e.no_receipt ? '（建立時已註明無收據）' : '') + '。</p>';
-  }
-  h += '<div style="background:#fdf0e2;border:1.5px solid #e07b24;border-radius:14px;padding:12px;margin:10px 0">' +
-    (/^https?:\/\//.test(e.nav_place || '') ? '<p style="margin-top:0"><a href="' + esc(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:#e07b24;color:#fff;border-color:#e07b24">🧭 導航' + (isGpsNavUrl(e.nav_place) ? '（照片位置）' : '') + '</button></a></p>' : '') +
-    '<div class="row"><input id="navPlace-' + e.id + '" placeholder="貼上導航連結" value="' + esc(/^https?:\/\//.test(e.nav_place || '') ? e.nav_place : '') + '"><button data-act="save-nav-place" data-id="' + e.id + '">存連結</button></div></div>';
-  if (!locked() && recs.length < 6) {
-    h += '<label class="check" style="justify-content:center">＋ 拍收據或從相簿選' +
-      '<input type="file" accept="image/*" class="hidden" data-receipt-input="' + e.id + '"></label>';
-  }
   if (e.mode === 'mixed') h += '<p class="muted small">公共 ' + money(e.shared_amount) +
     ' 平分（餘數由 ' + esc(memberName(e.remainder_member_id)) + ' 吸收）＋各自加購。</p>';
   if (e.mode === 'equal') h += '<p class="muted small">平分，餘數由 ' +
@@ -800,6 +805,26 @@ function renderExpenseDetail(e, parts, st) {
       '<button class="primary shrink" data-act="save-my-amount" data-id="' + e.id + '">改我的金額</button></div>' +
       quickButtons(e) +
       '<p class="muted small">你只能改自己的金額；墊付者可以直接填每個人的。</p>';
+  }
+  // receipts
+  const recs = receiptsOf(e.id);
+  h += '<h3>收據照片（' + recs.length + ' 張）</h3>';
+  if (recs.length) {
+    h += '<div>' + recs.map(r =>
+      '<figure style="margin:0 0 10px"><img style="width:100%;border-radius:12px;border:1px solid var(--line);cursor:pointer" data-receipt="' + r.id + '" alt="收據照片" data-act="view-receipt" data-id="' + r.id + '">' +
+      '<figcaption>點圖放大' +
+      ((!locked() && r.uploaded_by === me)
+        ? ' · <a href="#" data-act="delete-receipt" data-id="' + r.id + '">刪除</a>' : '') +
+      '</figcaption></figure>').join('') + '</div>';
+  } else {
+    h += '<p class="muted small">未附收據' + (e.no_receipt ? '（建立時已註明無收據）' : '') + '。</p>';
+  }
+  h += '<div style="background:#fdf0e2;border:1.5px solid #e07b24;border-radius:14px;padding:12px;margin:10px 0">' +
+    (/^https?:\/\//.test(e.nav_place || '') ? '<p style="margin-top:0"><a href="' + esc(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:#e07b24;color:#fff;border-color:#e07b24">🧭 導航' + (isGpsNavUrl(e.nav_place) ? '（照片位置）' : '') + '</button></a></p>' : '') +
+    '<div class="row"><input id="navPlace-' + e.id + '" placeholder="貼上導航連結" value="' + esc(/^https?:\/\//.test(e.nav_place || '') ? e.nav_place : '') + '"><button data-act="save-nav-place" data-id="' + e.id + '">存連結</button></div></div>';
+  if (!locked() && recs.length < 6) {
+    h += '<label class="check" style="justify-content:center">＋ 拍收據或從相簿選' +
+      '<input type="file" accept="image/*" class="hidden" data-receipt-input="' + e.id + '"></label>';
   }
   if (e.note) h += '<p class="small">備註：' + esc(e.note) + '</p>';
   // edit/delete
@@ -863,56 +888,40 @@ function renderSettlement(settle) {
 }
 function renderMembers() {
   const hasAdminMember = members().some(m => m.is_admin);
-  let h = '';
-  if (isAdmin() && !hasAdminMember) {
-    h += '<div class="banner warn">你還不在這趟的成員裡，所以不能填自己的金額。' +
-      '<p><button class="primary big" data-act="add-self">把我（Max）加入成員</button></p>' +
-      '如果下面已有一個是你，點他旁邊的「這是我」即可，不用重複加。</div>';
-  }
-  h += '<div class="card"><h2>成員</h2>' +
-    members().map(m => '<div class="expense"><div class="top"><div><span class="title">' +
+  let h = '<h3 style="margin-top:12px">成員</h3>' +
+    members().map(m => '<div class="expense"><div><span class="title">' +
       esc(m.name) + '</span>' + (m.is_admin ? '<span class="pill">管理者</span>' : '') +
       (m.id === myId() ? '<span class="pill">你</span>' : '') +
       (m.active ? '' : '<span class="pill grey">已停用</span>') +
       (m.pay_info ? '<div class="muted small">收款：' + esc(m.pay_info) + '</div>' : '') + '</div>' +
-      (isAdmin() && !m.is_admin ? '<div class="row shrink" style="gap:6px">' +
-        (!hasAdminMember ? '<button data-act="claim-self" data-id="' + m.id + '">這是我</button>' : '') +
-        '<button class="primary" data-act="copy-member-link" data-id="' + m.id + '">複製他的連結</button>' +
-        '<button data-act="preview-member" data-id="' + m.id + '">看他的介面</button>' +
-        (m.active ? '<button class="danger" data-act="deactivate-member" data-id="' + m.id + '">停用此成員</button>' : '') +
-        '</div>' : '') + '</div></div>').join('') + '</div>';
+      (isAdmin() && !m.is_admin ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' +
+        (!hasAdminMember ? '<button style="flex:1 1 auto" data-act="claim-self" data-id="' + m.id + '">這是我</button>' : '') +
+        '<button class="primary" style="flex:1 1 auto" data-act="copy-member-link" data-id="' + m.id + '">複製他的連結</button>' +
+        '<button style="flex:1 1 auto" data-act="preview-member" data-id="' + m.id + '">看他的介面</button>' +
+        (m.active ? '<button class="danger" style="flex:1 1 auto" data-act="deactivate-member" data-id="' + m.id + '">停用此成員</button>' : '') +
+        '</div>' : '') + '</div>').join('');
+  if (!isAdmin()) {
+    h += '<p class="muted small">你的專屬連結就是你的身分，不要傳給別人。你能改自己的金額，墊付者也能直接幫大家填。</p>';
+  }
+  if (isAdmin()) {
+    h += '<h3>加入成員</h3><label>名字</label>' +
+      '<input id="newMemberName" placeholder="例如：小明">' +
+      '<p><button class="primary big" data-act="add-member">加入並產生專屬連結</button></p>';
+  }
   if (S.newLink) {
-    h += '<div class="card"><h2>' + esc(S.newLink.name) + ' 的專屬連結</h2>' +
+    h += '<h3>' + esc(S.newLink.name) + ' 的專屬連結</h3>' +
       '<p class="muted small">按下面複製，傳給他本人就好。連結固定同一條，之後點他的姓名也能複製。</p>' +
       '<div class="linkbox" id="newLinkBox">' + esc(S.newLink.url) + '</div>' +
-      '<p><button class="primary big" data-act="copy-link">複製連結，傳給他</button></p></div>';
+      '<p><button class="primary big" data-act="copy-link">複製連結，傳給他</button></p>';
   }
   if (myId()) {
     const meRow = members().find(m => m.id === myId()) || {};
-    h += '<div class="card"><h2>我的收款資訊</h2>' +
+    h += '<h3>我的收款資訊</h3>' +
       '<p class="muted small">填了之後，結算時要轉帳給你的人會看到，不用再問你帳號。</p>' +
       '<input id="myPayInfo" maxlength="200" placeholder="例如：玉山銀行 808 帳號 1234567890／LINE Pay 連結" value="' + esc(meRow.pay_info || '') + '">' +
-      '<p><button class="primary big" data-act="save-pay-info">儲存收款資訊</button></p></div>';
-  }
-  if (isAdmin()) {
-    h += '<div class="card"><h2>加入成員</h2><label>名字</label>' +
-      '<input id="newMemberName" placeholder="例如：小明">' +
-      '<p><button class="primary big" data-act="add-member">加入並產生專屬連結</button></p></div>';
-  } else {
-    h += '<div class="card"><p class="muted">你的專屬連結就是你的身分，不要傳給別人。你能改自己的金額，墊付者也能直接幫大家填。</p></div>';
+      '<p><button class="primary big" data-act="save-pay-info">儲存收款資訊</button></p>';
   }
   return h;
-}
-
-function renderManage() {
-  return '<div class="card"><h2>旅程管理</h2>' +
-    '<label>旅程名稱</label><input id="tripName" value="' + esc(S.data.trip.name) + '">' +
-    '<div class="row"><div><label>開始日期</label><input id="tripStart" type="date" value="' + esc(S.data.trip.start_date || '') + '"></div>' +
-    '<div><label>結束日期</label><input id="tripEnd" type="date" value="' + esc(S.data.trip.end_date || '') + '"></div></div>' +
-    '<p><button data-act="save-trip">儲存名稱與日期</button></p>' +
-    '<div class="row"><button data-act="toggle-lock">' + (locked() ? '解除鎖定' : '鎖定結算') + '</button>' +
-    '<button data-act="toggle-archive">' + (S.data.trip.archived ? '取消封存' : '封存旅程') + '</button></div>' +
-    '<p><button class="danger" data-act="delete-trip">刪除整趟旅程</button></p></div>';
 }
 
 /* ===== expense form ===== */
@@ -1195,8 +1204,14 @@ document.addEventListener('click', async ev => {
         p_start_date: $('#ntStart').value || null, p_end_date: $('#ntEnd').value || null});
       S.showNewTrip = false; S.tripId = r.id; S.tab = 'overview'; await loadTrip();
     }
-    else if (act === 'open-trip') { S.tripId = id; S.tab = 'overview'; await loadTrip(); }
-    else if (act === 'back-trips') { S.previewMemberId = null; S.previewName = null; await loadTrips(); }
+    else if (act === 'open-trip') { S.tripId = id; S.tab = 'overview'; S.membersOpen = false; await loadTrip(); }
+    else if (act === 'toggle-manage-trip') { S.manageTripId = S.manageTripId === id ? null : id; renderAdminTrips(); }
+    else if (act === 'open-members') { S.membersOpen = true; renderTrip(); }
+    else if (act === 'close-members') {
+      if (ev.target.closest('[data-sheet]') && !ev.target.closest('button[data-act="close-members"]')) return;
+      S.membersOpen = false; renderTrip();
+    }
+    else if (act === 'back-trips') { S.previewMemberId = null; S.previewName = null; S.membersOpen = false; await loadTrips(); }
     else if (act === 'tab') { S.tab = id; renderTrip(); }
     else if (act === 'filter') { S.filter = id; renderTrip(); }
     else if (act === 'toggle-expense') {
@@ -1356,11 +1371,11 @@ document.addEventListener('click', async ev => {
     else if (act === 'preview-member') {
       const m = members().find(x => x.id === id);
       S.previewMemberId = id; S.previewName = m ? m.name : '';
-      S.modalExpense = null; S.form = null;
+      S.modalExpense = null; S.form = null; S.membersOpen = false;
       await loadTrip();
     }
     else if (act === 'exit-preview') {
-      S.previewMemberId = null; S.previewName = null; S.modalExpense = null;
+      S.previewMemberId = null; S.previewName = null; S.modalExpense = null; S.membersOpen = false;
       await loadTrip();
     }
     else if (act === 'save-amounts') {
@@ -1388,26 +1403,33 @@ document.addEventListener('click', async ev => {
       await copyText(S.newLink.url, '連結已複製，傳給對方即可');
     }
     else if (act === 'save-trip') {
-      await rpc('trip_admin_update_trip', {p_token:TOKEN, p_trip_id:S.tripId, p_patch:{
-        name: $('#tripName').value.trim(),
-        start_date: $('#tripStart').value || null, end_date: $('#tripEnd').value || null}});
-      await loadTrip();
+      const name = document.getElementById('tripName-' + id).value.trim();
+      if (!name) return alert('請填旅程名稱');
+      await rpc('trip_admin_update_trip', {p_token:TOKEN, p_trip_id:id, p_patch:{
+        name,
+        start_date: document.getElementById('tripStart-' + id).value || null,
+        end_date: document.getElementById('tripEnd-' + id).value || null}});
+      await loadTrips();
     }
     else if (act === 'toggle-lock') {
-      if (!locked() && !confirm('鎖定後大家都不能再新增或修改支出。確定鎖定結算？')) return;
-      await rpc('trip_admin_update_trip', {p_token:TOKEN, p_trip_id:S.tripId,
-        p_patch:{locked: !locked()}});
-      await loadTrip();
+      const t = (S.trips || []).find(x => x.id === id) || {};
+      if (!t.locked && !confirm('鎖定後大家都不能再新增或修改支出。確定鎖定結算？')) return;
+      await rpc('trip_admin_update_trip', {p_token:TOKEN, p_trip_id:id,
+        p_patch:{locked: !t.locked}});
+      await loadTrips();
     }
     else if (act === 'toggle-archive') {
-      await rpc('trip_admin_update_trip', {p_token:TOKEN, p_trip_id:S.tripId,
-        p_patch:{archived: !S.data.trip.archived}});
-      await loadTrip();
+      const t = (S.trips || []).find(x => x.id === id) || {};
+      await rpc('trip_admin_update_trip', {p_token:TOKEN, p_trip_id:id,
+        p_patch:{archived: !t.archived}});
+      await loadTrips();
     }
     else if (act === 'delete-trip') {
+      const t = (S.trips || []).find(x => x.id === id) || {};
       if (!confirm('確定刪除整趟旅程？所有支出、收據、成員連結都會消失，不能復原。')) return;
-      if (!confirm('再確認一次：真的要刪除「' + S.data.trip.name + '」？')) return;
-      await rpc('trip_admin_delete_trip', {p_token:TOKEN, p_trip_id:S.tripId});
+      if (!confirm('再確認一次：真的要刪除「' + (t.name || '') + '」？')) return;
+      await rpc('trip_admin_delete_trip', {p_token:TOKEN, p_trip_id:id});
+      S.manageTripId = null;
       await loadTrips();
     }
   } catch (e) { alert(e.message); }
