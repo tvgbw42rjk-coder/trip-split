@@ -116,7 +116,7 @@ test('overview renders mock day, token cleaned from URL, badge visible', async (
   const app = makeApp(fixture());
   await sleep(80);
   const text = app.doc.body.textContent;
-  assert.match(text, /v1\.28 · 2026-12-31/);
+  assert.match(text, /v1\.29 · 2026-12-31/);
   assert.match(text, /宜蘭出遊/); assert.match(text, /總覽/);
   assert.match(text, /\$8,440/);
   assert.match(text, /午餐火鍋/);
