@@ -148,7 +148,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.40 · 2026-12-31</span>
+  <span class="badge">v1.41 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -594,8 +594,6 @@ function renderTrip() {
         '<div class="sheethead"><b style="font-size:19px">' + esc((e.time||'').slice(0,5)) + ' ' + esc(e.title) + ' 明細</b>' +
         '<button class="shrink" data-act="close-detail">關閉 ✕</button></div>' +
         '<div class="muted small">總金額 ' + money(e.total) + ' · ' + esc(memberName(e.payer_id)) + ' 墊付</div>' +
-        (/^https?:\/\//.test(e.nav_place || '') ? '<p><a href="' + esc(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:#e07b24;color:#fff;border-color:#e07b24">🧭 導航' + (isGpsNavUrl(e.nav_place) ? '（照片位置）' : '') + '</button></a></p>' : '') +
-        '<div class="row"><input id="navPlace-' + e.id + '" placeholder="沒照片位置時，貼上 Google Maps 連結（可空白）" value="' + esc(/^https?:\/\//.test(e.nav_place || '') ? e.nav_place : '') + '"><button data-act="save-nav-place" data-id="' + e.id + '">存連結</button></div>' +
         renderExpenseDetail(e, parts, st) + '</div></div>';
     }
   }
@@ -723,6 +721,8 @@ function renderExpenseDetail(e, parts, st) {
   } else {
     h += '<p class="muted small">未附收據' + (e.no_receipt ? '（建立時已註明無收據）' : '') + '。</p>';
   }
+  h += (/^https?:\/\//.test(e.nav_place || '') ? '<p><a href="' + esc(e.nav_place) + '" target="_blank" rel="noopener"><button style="width:100%;background:#e07b24;color:#fff;border-color:#e07b24">🧭 導航' + (isGpsNavUrl(e.nav_place) ? '（照片位置）' : '') + '</button></a></p>' : '') +
+    '<div class="row"><input id="navPlace-' + e.id + '" placeholder="貼上導航連結" value="' + esc(/^https?:\/\//.test(e.nav_place || '') ? e.nav_place : '') + '"><button data-act="save-nav-place" data-id="' + e.id + '">存連結</button></div>';
   if (!locked() && recs.length < 6) {
     h += '<label class="check" style="justify-content:center">＋ 拍收據或從相簿選' +
       '<input type="file" accept="image/*" class="hidden" data-receipt-input="' + e.id + '"></label>';
