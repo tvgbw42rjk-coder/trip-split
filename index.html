@@ -146,7 +146,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.30 · 2026-12-31</span>
+  <span class="badge">v1.31 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -648,13 +648,14 @@ function renderExpenseDetail(e, parts, st) {
   }
   // own amount input
   const mine = parts.find(p => p.member_id === me);
-  if (mine && e.mode !== 'equal' && !locked()) {
-    const cur = e.mode === 'mixed' ? mine.extra_amount : mine.amount;
-    h += '<label>' + esc(memberName(me)) + '，你這一筆' +
+  const myCur = mine ? (e.mode === 'mixed' ? mine.extra_amount : mine.amount) : null;
+  if (mine && e.mode !== 'equal' && !locked() && myCur != null) {
+    const cur = myCur;
+    h += '<label>' + esc(memberName(me)) + '，改你這一筆' +
       (e.mode === 'mixed' ? '加購多少？（沒有加購填 0）' : '負擔多少？') + '</label>' +
       '<div class="row"><input id="myAmt-' + e.id + '" type="number" inputmode="numeric" min="0" ' +
       'value="' + (cur == null ? '' : cur) + '" placeholder="輸入金額">' +
-      '<button class="primary shrink" data-act="save-my-amount" data-id="' + e.id + '">確認我的金額</button></div>' +
+      '<button class="primary shrink" data-act="save-my-amount" data-id="' + e.id + '">改我的金額</button></div>' +
       quickButtons(e) +
       '<p class="muted small">你只能改自己的金額，別人的只能看。</p>';
   }
