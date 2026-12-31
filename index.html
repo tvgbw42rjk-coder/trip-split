@@ -88,7 +88,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.20 · 2026-12-31</span>
+  <span class="badge">v1.21 · 2026-12-31</span>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
 <div id="modalRoot"></div>
@@ -370,7 +370,7 @@ function renderAdminTrips() {
     '<div class="amt">開啟 ›</div></div></div>').join('');
   const showForm = S.showNewTrip || !(S.trips || []).length;
   $('#app').innerHTML =
-    '<div class="card"><h2>我的旅程（管理者）</h2>' +
+    '<div class="card"><h2>我的旅程（管理者）</h2>' + installButton() +
     (rows || '<p class="muted">還沒有旅程，先建立一趟。</p>') + '</div>' +
     (showForm ?
       '<div class="card" id="newTripCard"><h2>建立新旅程</h2>' +
