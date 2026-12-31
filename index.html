@@ -148,7 +148,7 @@ th:first-child,td:first-child{text-align:left}
 <header>
   <h1>好友出遊分帳</h1>
   <span class="sync" id="syncInfo"></span>
-  <span class="badge">v1.36 · 2026-12-31</span>
+  <span class="badge">v1.37 · 2026-12-31</span>
   <button class="installSmall" id="installSmall" data-act="install-home" type="button">加入桌面</button>
 </header>
 <main id="app"><div class="card">載入中…</div></main>
@@ -287,7 +287,7 @@ function parseReceiptText(text) {
   }
   let shop = null;
   for (const line of lines.slice(0, 6)) {
-    if (/[一-鿿]{2,}/.test(line) && !totalRe.test(line) && !/統一編號|發票|電話|地址/.test(line)) {
+    if (/[一-鿿]{2,}/.test(line) && !totalRe.test(line) && !/統一編號|發票|電話|地址|內用|外帶|桌號|訂餐|專線|請勾選|調味/.test(line)) {
       shop = line.replace(/\s+/g,' ').slice(0, 40); break;
     }
   }
@@ -1008,6 +1008,26 @@ function loadTesseract() {
   }
   return tesseractLoading;
 }
+function cropTop(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const h = Math.max(60, Math.round(img.naturalHeight * 0.18));
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, img.naturalWidth, h, 0, 0, img.naturalWidth, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.9));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+async function ocrShopName(dataUrl) {
+  const top = await cropTop(dataUrl);
+  const d = await ocrReceipt(top);
+  if (d.shop) return d.shop.replace(/[^A-Za-z0-9\u4e00-\u9fff ]/g,'').trim().slice(0,40) || null;
+  return null;
+}
 async function ocrReceipt(dataUrl) {
   const T = await loadTesseract();
   const worker = await T.createWorker('chi_tra+eng');
@@ -1019,7 +1039,7 @@ async function ocrReceipt(dataUrl) {
 let navOcrTried = {};
 async function ensureNavPlace() {
   const e = (S.data && S.data.expenses || []).find(x => x.id === S.modalExpense);
-  if (!e || e.nav_place || navOcrTried[e.id]) return;
+  if (!e || navOcrTried[e.id]) return;
   const recs = receiptsOf(e.id);
   if (!recs.length) return;
   navOcrTried[e.id] = true;
@@ -1030,9 +1050,9 @@ async function ensureNavPlace() {
       dataUrl = 'data:' + r.mime + ';base64,' + r.data_base64;
       S.receiptCache[recs[0].id] = dataUrl;
     }
-    const d = await ocrReceipt(dataUrl);
-    if (d.shop) {
-      await rpc('trip_set_nav_place', {p_token: TOKEN, p_expense_id: e.id, p_place: d.shop});
+    const shop = await ocrShopName(dataUrl);
+    if (shop && shop !== e.nav_place) {
+      await rpc('trip_set_nav_place', {p_token: TOKEN, p_expense_id: e.id, p_place: shop});
       await loadTrip();
     }
   } catch (err) { /* 辨識不到就不顯示導航 */ }
@@ -1301,8 +1321,8 @@ document.addEventListener('change', async ev => {
         mime:'image/jpeg', data_base64:img.base64, width:img.width, height:img.height,
         size_bytes:img.size}});
       try {
-        const d = await ocrReceipt(img.dataUrl);
-        if (d.shop) await rpc('trip_set_nav_place', {p_token:TOKEN, p_expense_id:expenseId, p_place:d.shop});
+        const shop = await ocrShopName(img.dataUrl);
+        if (shop) await rpc('trip_set_nav_place', {p_token:TOKEN, p_expense_id:expenseId, p_place:shop});
       } catch (err) {}
       await loadTrip();
     } catch (e) { alert(e.message); }
